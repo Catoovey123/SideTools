@@ -9,7 +9,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>SideInstaller</string>
+	<string>Sidetools</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -76,13 +76,25 @@
 		<string>_remotepairing-pairable-host._tcp</string>
 		<string>_stikpairprobe._tcp</string>
 		<string>_remotepairing._tcp</string>
+		<string>_sidetools-chat._tcp</string>
+		<string>_http._tcp</string>
 	</array>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Sidetools uses Bluetooth for PlaneChat offline messaging and nearby tools.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Sidetools uses the camera to scan QR codes and barcodes, OCR, and as a magnifier.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Sidetools uses the microphone for voice memos and the decibel meter.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Sidetools reads photos you pick for OCR and EXIF viewing.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Sidetools uses motion sensors for compass, level and step counting.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>SideInstaller advertises an on-device pairing service so this iPhone can pair with it, and connects to the local lockdown daemon to install apps.</string>
+	<string>Sidetools advertises an on-device pairing service so this iPhone can pair with it, and connects to the local lockdown daemon to install apps.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>SideInstaller can use location to keep running while you approve pairing in Settings.</string>
+	<string>Sidetools can use location to keep running while you approve pairing in Settings.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>SideInstaller can use location to keep running while you approve pairing in Settings.</string>
+	<string>Sidetools can use location to keep running while you approve pairing in Settings.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIBackgroundModes</key>

@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Tab container (Install, My apps, Tools, About). Each page draws its own
+/// Sidetools tab container (Tools first, My apps, About). Installing is a
+/// button inside Tools, not a tab. Each page draws its own
 /// `AppBackground`, since `TabView` would hide a shared one. Also hosts the
 /// sign-in sheet (2FA, and which team signs) and the pages' popups, so they
 /// show over any tab.
@@ -8,7 +9,7 @@ struct RootView: View {
     /// The tabs. The selection is tracked so a tab switch can tick, and a
     /// link can bring the Install tab forward.
     private enum Page: Hashable {
-        case install, myApps, tools, about
+        case myApps, tools, about
     }
 
     /// What the sign-in sheet shows: a 2FA prompt, or which team signs.
@@ -73,17 +74,11 @@ struct RootView: View {
     /// What the sign-in sheet showed last, so it keeps its content while it
     /// slides away after the sign-in clears it.
     @State private var shownSignInSheet: SignInSheet?
-    @State private var page: Page = .install
+    @State private var page: Page = .tools
 
     var body: some View {
         // `.tabItem`/`.tag` rather than iOS 18's `Tab`, to keep iOS 17.
         TabView(selection: tabSelection) {
-            ContentView()
-                .tabItem { Label(L("Install"), systemImage: "square.and.arrow.down") }
-                .tag(Page.install)
-            MyAppsView(manager: appsManager)
-                .tabItem { Label(L("My apps"), systemImage: "square.grid.2x2") }
-                .tag(Page.myApps)
             ToolsView(pairingManager: pairingManager,
                       certManager: certManager,
                       locationManager: locationManager,
@@ -94,6 +89,9 @@ struct RootView: View {
                       jitManager: jitManager)
                 .tabItem { Label(L("Tools"), systemImage: "wrench.and.screwdriver") }
                 .tag(Page.tools)
+            MyAppsView(manager: appsManager)
+                .tabItem { Label(L("My apps"), systemImage: "square.grid.2x2") }
+                .tag(Page.myApps)
             AboutView()
                 .tabItem { Label(L("About"), systemImage: "info.circle") }
                 .tag(Page.about)
@@ -101,7 +99,7 @@ struct RootView: View {
         // A link's install or pairing file ends up on the Install tab, so its
         // popup comes up over that.
         .onChange(of: engine.pendingLink) { _, link in
-            if link != nil { page = .install }
+            if link != nil { page = .tools }
         }
         // A certificate a link brought is checked and imported by the same
         // manager as the Certificates page.
@@ -580,6 +578,18 @@ struct ToolsView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     header.cascadeItem(0)
+                    SidetoolsInstallButton()
+                    SidetoolsHubView(pairingManager: pairingManager,
+                                     certManager: certManager,
+                                     locationManager: locationManager,
+                                     entitlementsManager: entitlementsManager,
+                                     appsManager: appsManager,
+                                     sideBySideManager: sideBySideManager,
+                                     sourcesManager: sourcesManager,
+                                     jitManager: jitManager)
+                    Text(L("SideInstaller tools"))
+                        .font(.title3.weight(.semibold))
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     LazyVGrid(columns: Self.columns, spacing: 12) {
                         NavigationLink {
                             SideBySideView(manager: sideBySideManager)
@@ -667,7 +677,7 @@ struct ToolsView: View {
 
     /// Just the title: the tiles below carry the iconography on this page.
     private var header: some View {
-        Text(L("Tools"))
+        Text("Sidetools")
             .font(.largeTitle.weight(.medium))
             .frame(maxWidth: .infinity)
             .padding(.top, 8)
