@@ -1,0 +1,25 @@
+# Sidetools house style. Vendored code (rust-core/vendor/) and the imported
+# PlaneChat sources keep their upstream formatting and are exempt in practice.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{swift,rs,py,sh,toml}]
+indent_style = space
+indent_size = 4
+
+[*.{yml,yaml,json,md}]
+indent_style = space
+indent_size = 2
+
+# Xcode writes plists with tab indent; keep it so diffs stay clean.
+[*.plist]
+indent_style = tab
+trim_trailing_whitespace = false
+
+[*.md]
+trim_trailing_whitespace = false

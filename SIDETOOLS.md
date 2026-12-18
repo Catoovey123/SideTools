@@ -35,6 +35,15 @@ authorization from FrizzleM.
   recording, no NFC tag emulation, vault AutoFill needs an entitlement,
   sandbox-only file access, PIN gate is in-app only).
 
+## Repository layout
+
+See the layout table in `README.md`. In short: app in `ios-app/` (added
+tools in `ios-app/Sidetools/`), Live Activity in `ios-live-activity/`, tests
+in `ios-tests/`, Rust engine in `rust-core/` (vendored crates under
+`rust-core/vendor/` keep upstream formatting), build/check scripts in
+`scripts/`, and `project.yml` as the XcodeGen source of truth. Formatting
+house style is in `.editorconfig` / `.gitattributes`.
+
 ## PlaneChat
 
 Offline messaging imports **PlaneChat** verbatim from
