@@ -34,7 +34,7 @@ struct MediaHandoffSheet: View {
       ScrollView {
         VStack(spacing: 16) {
             Image(systemName: "photo.on.rectangle.angled")
-                .font(.system(size: 34)).foregroundStyle(Theme.accent)
+                .font(.system(size: 34)).foregroundStyle(PlaneChatTheme.accent)
             Text(media.fileName).font(.headline)
                 .lineLimit(1).truncationMode(.middle)
             Text("PlaneChat chat is text-only over Bluetooth, so photos and videos go by AirDrop. The share sheet gets the actual file — tap AirDrop in it. The Shortcut button just runs your \u{201C}PlaneChat AirDrop\u{201D} shortcut, which can't receive this file from a link and will ask you to choose it again. Either way, PlaneChat can't confirm the other person received it.")
@@ -51,7 +51,7 @@ struct MediaHandoffSheet: View {
                       systemImage: "square.and.arrow.up")
                     .frame(maxWidth: .infinity, minHeight: 50)
             }
-            .buttonStyle(.borderedProminent).tint(Theme.sky)
+            .buttonStyle(.borderedProminent).tint(PlaneChatTheme.sky)
             Button {
                 dismiss()
                 onShortcut()
@@ -66,7 +66,7 @@ struct MediaHandoffSheet: View {
                 onCancel()
             }
             .buttonStyle(.plain).foregroundStyle(.secondary)
-            .frame(minHeight: Theme.tap)
+            .frame(minHeight: PlaneChatTheme.tap)
         }
         .frame(maxWidth: 440)
         .frame(maxWidth: .infinity)

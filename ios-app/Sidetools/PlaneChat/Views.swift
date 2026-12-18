@@ -1,6 +1,6 @@
 // Imported verbatim from PlaneChat (github.com/Catoovey123/PlaneChat),
 // MIT License, Copyright (c) 2026 Caspar. See LICENSE-PlaneChat.txt.
-// Changes: `import PlaneChatCore` removed (same module); RootView/SettingsView renamed PlaneChat* to avoid SideInstaller name collisions.
+// Changes: `import PlaneChatCore` removed (same module); RootView/SettingsView/Theme renamed PlaneChat* to avoid SideInstaller name collisions.
 import SwiftUI
 import UniformTypeIdentifiers
 #if os(iOS)
@@ -15,7 +15,7 @@ import AppKit
 /// Apple spacing. Deployment targets are iOS 17 / macOS 14, so the
 /// glass is built from .ultraThinMaterial + hairline highlights rather
 /// than the iOS 26 glassEffect API, which older SDKs cannot compile.
-enum Theme {
+enum PlaneChatTheme {
     /// Messages blue: #007AFF light, #0A84FF dark.
     static var blue: Color { dynamic(light: (0, 122, 255),
                                      dark: (10, 132, 255)) }
@@ -139,7 +139,7 @@ struct AvatarView: View {
                         .font(.system(size: max(8, size * 0.20), weight: .semibold))
                         .foregroundStyle(.secondary)
                         .frame(width: size * 0.36, height: size * 0.36)
-                        .background(Theme.background, in: Circle())
+                        .background(PlaneChatTheme.background, in: Circle())
                         .offset(x: size * 0.05, y: size * 0.05)
                 }
             }
@@ -265,7 +265,7 @@ struct OnboardingStepHeader: View {
             HStack(spacing: 7) {
                 ForEach(1...2, id: \.self) { i in
                     Capsule()
-                        .fill(i == step ? Theme.blue
+                        .fill(i == step ? PlaneChatTheme.blue
                                         : Color.secondary.opacity(0.30))
                         .frame(width: i == step ? 26 : 8, height: 8)
                 }
@@ -293,8 +293,8 @@ struct BluetoothOnboardingView: View {
     }
     var body: some View {
         ZStack {
-            Theme.groupedBackground.ignoresSafeArea()
-            Circle().fill(Theme.blue.opacity(0.30))
+            PlaneChatTheme.groupedBackground.ignoresSafeArea()
+            Circle().fill(PlaneChatTheme.blue.opacity(0.30))
                 .frame(width: 280, height: 280).blur(radius: 70)
                 .offset(x: 120, y: -260)
             Circle().fill(Color(red: 0.20, green: 0.78, blue: 0.35)
@@ -304,7 +304,7 @@ struct BluetoothOnboardingView: View {
             ScrollView {
                 VStack(spacing: 22) {
                     OnboardingStepHeader(step: 2)
-                        .frame(height: Theme.tap)
+                        .frame(height: PlaneChatTheme.tap)
                         .glassEntrance(delay: 0, appeared: appeared)
                     ZStack {
                         Circle()
@@ -358,7 +358,7 @@ struct BluetoothOnboardingView: View {
                     HStack(spacing: 7) {
                         Circle()
                             .fill(model.bluetoothStatus == "Bluetooth on"
-                                  ? Color.green : Theme.blue)
+                                  ? Color.green : PlaneChatTheme.blue)
                             .frame(width: 8, height: 8)
                         Text(model.bluetoothStatus)
                             .font(.footnote.weight(.medium))
@@ -380,7 +380,7 @@ struct BluetoothOnboardingView: View {
                                  : "Allow Bluetooth & connect")
                                 .font(.headline).foregroundStyle(.white)
                                 .frame(maxWidth: 420, minHeight: 52)
-                                .background(Theme.blue, in: Capsule())
+                                .background(PlaneChatTheme.blue, in: Capsule())
                         }
                         .buttonStyle(.plain)
                         if denied {
@@ -388,8 +388,8 @@ struct BluetoothOnboardingView: View {
                                 openBluetoothSettings()
                             }
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Theme.blue)
-                            .frame(minHeight: Theme.tap)
+                            .foregroundStyle(PlaneChatTheme.blue)
+                            .frame(minHeight: PlaneChatTheme.tap)
                         }
                         Button {
                             model.finishOnboarding()
@@ -398,7 +398,7 @@ struct BluetoothOnboardingView: View {
                                  ? "See who's nearby" : "Not now")
                                 .font(.headline)
                                 .foregroundStyle(attempted
-                                                 ? Theme.blue : .secondary)
+                                                 ? PlaneChatTheme.blue : .secondary)
                                 .frame(maxWidth: 420, minHeight: 48)
                         }
                         .buttonStyle(.plain)
@@ -433,9 +433,9 @@ struct BluetoothOnboardingView: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon)
                 .font(.body.weight(.semibold))
-                .foregroundStyle(Theme.blue)
+                .foregroundStyle(PlaneChatTheme.blue)
                 .frame(width: 34, height: 34)
-                .background(Theme.blue.opacity(0.12), in: Circle())
+                .background(PlaneChatTheme.blue.opacity(0.12), in: Circle())
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.body.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)
@@ -498,8 +498,8 @@ struct ProfileEditorView: View {
         ZStack {
             // Soft colour wash behind the glass, like an Apple setup
             // screen. Pure decoration, blurred well past recognition.
-            Theme.groupedBackground.ignoresSafeArea()
-            Circle().fill(Theme.blue.opacity(0.30))
+            PlaneChatTheme.groupedBackground.ignoresSafeArea()
+            Circle().fill(PlaneChatTheme.blue.opacity(0.30))
                 .frame(width: 280, height: 280).blur(radius: 70)
                 .offset(x: -120, y: -260)
             Circle().fill(Color(red: 0.69, green: 0.32, blue: 0.87).opacity(0.26))
@@ -517,14 +517,14 @@ struct ProfileEditorView: View {
                                     .foregroundStyle(.secondary)
                                     .frame(width: 32, height: 32)
                                     .background(.ultraThinMaterial, in: Circle())
-                                    .frame(width: Theme.tap, height: Theme.tap)
+                                    .frame(width: PlaneChatTheme.tap, height: PlaneChatTheme.tap)
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("Cancel")
                         }
                     }
-                    .frame(height: Theme.tap)
+                    .frame(height: PlaneChatTheme.tap)
 
                     AvatarView(name: name, colorIndex: colorIndex, size: 92,
                                isPrivate: privateMode)
@@ -606,7 +606,7 @@ struct ProfileEditorView: View {
                                                         .frame(width: 40, height: 40)
                                                 }
                                             }
-                                            .frame(minWidth: 40, minHeight: Theme.tap)
+                                            .frame(minWidth: 40, minHeight: PlaneChatTheme.tap)
                                             .contentShape(Rectangle())
                                     }
                                     .buttonStyle(.plain)
@@ -629,8 +629,8 @@ struct ProfileEditorView: View {
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
-                            .tint(Theme.blue)
-                            .frame(minHeight: Theme.tap)
+                            .tint(PlaneChatTheme.blue)
+                            .frame(minHeight: PlaneChatTheme.tap)
 
                             if privateMode {
                                 SecureField(hasPrivateKey
@@ -681,7 +681,7 @@ struct ProfileEditorView: View {
                             .font(.headline)
                             .foregroundStyle(.white)
                             .frame(maxWidth: 420, minHeight: 52)
-                            .background(Theme.blue, in: Capsule())
+                            .background(PlaneChatTheme.blue, in: Capsule())
                             .opacity(canSave ? 1 : 0.4)
                     }
                     .buttonStyle(.plain)
@@ -755,7 +755,7 @@ struct KeyEntryView: View {
                 } else {
                     Image(systemName: "paperplane.fill")
                         .font(.system(size: 34, weight: .semibold))
-                        .foregroundStyle(Theme.accent)
+                        .foregroundStyle(PlaneChatTheme.accent)
                 }
                 VStack(spacing: 6) {
                     Text(title).font(.title2.bold())
@@ -795,7 +795,7 @@ struct KeyEntryView: View {
                 Button(action: confirm) {
                     Text(confirmTitle).font(.headline).foregroundStyle(.white)
                         .frame(maxWidth: 320, minHeight: 52)
-                        .background(Theme.blue, in: Capsule())
+                        .background(PlaneChatTheme.blue, in: Capsule())
                         .opacity(PrivateKey.isAccepted(entry) ? 1 : 0.4)
                 }
                 .buttonStyle(.plain)
@@ -806,7 +806,7 @@ struct KeyEntryView: View {
             .padding(.vertical, 32)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .background(Theme.groupedBackground)
+        .background(PlaneChatTheme.groupedBackground)
     }
 
     private func confirm() {
@@ -839,7 +839,7 @@ struct UnlockView: View {
                 .multilineTextAlignment(.center).frame(maxWidth: 340)
                 .padding(.horizontal, 24).padding(.bottom, 12)
         }
-        .background(Theme.groupedBackground)
+        .background(PlaneChatTheme.groupedBackground)
     }
 }
 
@@ -900,7 +900,7 @@ struct MessagesRootView: View {
                         .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Theme.background)
+                .background(PlaneChatTheme.background)
             }
         }
         #else
@@ -922,7 +922,7 @@ struct MessagesRootView: View {
                 row(for: item.peer, last: item.last)
                     .listRowInsets(EdgeInsets(top: 2, leading: 16,
                                               bottom: 2, trailing: 16))
-                    .listRowSeparatorTint(Theme.separator)
+                    .listRowSeparatorTint(PlaneChatTheme.separator)
                     #if os(iOS)
                     .listRowSeparatorInsets(.init(top: 0, leading: 102,
                                                   bottom: 0, trailing: 0))
@@ -944,7 +944,7 @@ struct MessagesRootView: View {
                                       .contains(item.peer.id)
                                       ? "envelope.open" : "envelope.badge")
                         }
-                        .tint(Theme.blue)
+                        .tint(PlaneChatTheme.blue)
                     }
                     .contextMenu {
                         Button(model.unreadPeerIDs.contains(item.peer.id)
@@ -959,7 +959,7 @@ struct MessagesRootView: View {
             }
         }
         .listStyle(.plain)
-        .background(Theme.background)
+        .background(PlaneChatTheme.background)
         .scrollContentBackground(.hidden)
         .searchable(text: $searchText, prompt: "Search")
         .searchFocused($searchFocused)
@@ -1041,7 +1041,7 @@ struct MessagesRootView: View {
                                colorIndex: model.profile.colorIndex,
                                size: 32,
                                isPrivate: model.profile.privateMode)
-                        .frame(width: Theme.tap, height: Theme.tap)
+                        .frame(width: PlaneChatTheme.tap, height: PlaneChatTheme.tap)
                         .contentShape(Rectangle())
                         .overlay(alignment: .topTrailing) {
                             if let badge = MessagesPresentation
@@ -1067,8 +1067,8 @@ struct MessagesRootView: View {
                 Button { showNewMessage = true } label: {
                     Image(systemName: "square.and.pencil")
                         .font(.body.weight(.medium))
-                        .foregroundStyle(Theme.blue)
-                        .frame(width: Theme.tap, height: Theme.tap)
+                        .foregroundStyle(PlaneChatTheme.blue)
+                        .frame(width: PlaneChatTheme.tap, height: PlaneChatTheme.tap)
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel("New message")
@@ -1113,7 +1113,7 @@ struct MessagesRootView: View {
         }
         .buttonStyle(.plain)
         .listRowBackground(selectedPeerID == peer.id
-                           ? Theme.blue.opacity(0.14) : Color.clear)
+                           ? PlaneChatTheme.blue.opacity(0.14) : Color.clear)
         #else
         // Hidden link: our own chevron is the disclosure indicator,
         // so List must not draw a second one.
@@ -1137,7 +1137,7 @@ struct ConversationRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Circle()
-                .fill(unread ? Theme.blue : Color.clear)
+                .fill(unread ? PlaneChatTheme.blue : Color.clear)
                 .frame(width: 12, height: 12)
                 .padding(.top, 19)
             AvatarView(name: peer.name,
@@ -1276,7 +1276,7 @@ struct NewMessageView: View {
                     .scrollContentBackground(.hidden)
                 }
             }
-            .background(Theme.background)
+            .background(PlaneChatTheme.background)
             .navigationTitle("New Message")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -1380,19 +1380,19 @@ struct NearbyView: View {
                                 }
                             }
                         }
-                        .background(Theme.cardBackground,
+                        .background(PlaneChatTheme.cardBackground,
                                     in: RoundedRectangle(cornerRadius: 20,
                                                          style: .continuous))
                     }
                 }
             }
-            .frame(maxWidth: Theme.column)
+            .frame(maxWidth: PlaneChatTheme.column)
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 20)
             .padding(.top, 8)
             .padding(.bottom, 32)
         }
-        .background(Theme.groupedBackground)
+        .background(PlaneChatTheme.groupedBackground)
         .navigationTitle("Nearby")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -1423,8 +1423,8 @@ struct RadarCard: View {
                     let angle = context.date.timeIntervalSinceReferenceDate * 36
                     Circle()
                         .fill(AngularGradient(
-                            colors: [Theme.blue.opacity(0.20),
-                                     Theme.blue.opacity(0.0)],
+                            colors: [PlaneChatTheme.blue.opacity(0.20),
+                                     PlaneChatTheme.blue.opacity(0.0)],
                             center: .center,
                             startAngle: .degrees(0), endAngle: .degrees(90)))
                         .frame(width: 172, height: 172)
@@ -1432,7 +1432,7 @@ struct RadarCard: View {
                             angle.truncatingRemainder(dividingBy: 360)))
                 }
                 Circle()
-                    .strokeBorder(Theme.blue.opacity(pulsing ? 0 : 0.35),
+                    .strokeBorder(PlaneChatTheme.blue.opacity(pulsing ? 0 : 0.35),
                                   lineWidth: 2)
                     .frame(width: 76, height: 76)
                     .scaleEffect(pulsing ? 2.1 : 0.85)
@@ -1445,7 +1445,7 @@ struct RadarCard: View {
             }
             .frame(height: 184)
             HStack(spacing: 7) {
-                Circle().fill(Theme.blue)
+                Circle().fill(PlaneChatTheme.blue)
                     .frame(width: 8, height: 8)
                     .opacity(pulsing ? 0.35 : 1)
                 Text(model.bluetoothStatus == "Bluetooth on"
@@ -1506,7 +1506,7 @@ struct NearbyPeerCell: View {
             .lineLimit(1)
         }
         .padding(.vertical, 6)
-        .frame(minHeight: Theme.tap)
+        .frame(minHeight: PlaneChatTheme.tap)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel(peer.isPrivate
@@ -1682,7 +1682,7 @@ struct ChatView: View {
                                 .combined(with: .opacity))
                     }
                 }
-                .frame(maxWidth: Theme.column)
+                .frame(maxWidth: PlaneChatTheme.column)
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 16).padding(.vertical, 12)
                 .animation(.spring(response: 0.4, dampingFraction: 0.8),
@@ -1708,7 +1708,7 @@ struct ChatView: View {
                 }
             }
         }
-        .background(Theme.background)
+        .background(PlaneChatTheme.background)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if model.canMessage(peer) {
                 composer
@@ -1738,7 +1738,7 @@ struct ChatView: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
-                    .frame(minHeight: Theme.tap)
+                    .frame(minHeight: PlaneChatTheme.tap)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -1805,7 +1805,7 @@ struct ChatView: View {
                         .frame(width: 34, height: 34)
                         .background(Color.secondary.opacity(0.14),
                                     in: Circle())
-                        .frame(width: Theme.tap, height: Theme.tap)
+                        .frame(width: PlaneChatTheme.tap, height: PlaneChatTheme.tap)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -1830,7 +1830,7 @@ struct ChatView: View {
                                 draft.trimmingCharacters(
                                     in: .whitespacesAndNewlines).isEmpty
                                     ? Color.secondary.opacity(0.35)
-                                    : Theme.blue,
+                                    : PlaneChatTheme.blue,
                                 in: Circle())
                             .frame(width: 38, height: 36)
                             .contentShape(Rectangle())
@@ -1843,11 +1843,11 @@ struct ChatView: View {
                                        dampingFraction: 0.75),
                                value: draft.isEmpty)
                 }
-                .background(Theme.background, in: Capsule())
+                .background(PlaneChatTheme.background, in: Capsule())
                 .overlay(Capsule().strokeBorder(
                     Color.secondary.opacity(0.35), lineWidth: 1))
             }
-            .frame(maxWidth: Theme.column)
+            .frame(maxWidth: PlaneChatTheme.column)
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 12)
             .padding(.top, 6).padding(.bottom, 6)
@@ -2022,7 +2022,7 @@ struct PrivateGateCard: View {
                     }
                     .foregroundStyle(.white)
                     .frame(minWidth: 96, minHeight: 50)
-                    .background(Theme.blue, in: Capsule())
+                    .background(PlaneChatTheme.blue, in: Capsule())
                     .opacity(PrivateKey.isAccepted(code) && !checking ? 1 : 0.4)
                 }
                 .buttonStyle(.plain)
@@ -2035,7 +2035,7 @@ struct PrivateGateCard: View {
             }
         }
         .padding(16)
-        .frame(maxWidth: Theme.column)
+        .frame(maxWidth: PlaneChatTheme.column)
         .frame(maxWidth: .infinity)
         .background(GlassBackground(cornerRadius: 24))
         .padding(.horizontal, 12)
@@ -2098,16 +2098,16 @@ struct PeerDetailsView: View {
                         model.toggleUnread(peerID: peer.id)
                         dismiss()
                     }
-                    .frame(minHeight: Theme.tap)
+                    .frame(minHeight: PlaneChatTheme.tap)
                     Button("Delete Conversation", role: .destructive) {
                         model.deleteConversation(peerID: peer.id)
                         dismiss()
                     }
-                    .frame(minHeight: Theme.tap)
+                    .frame(minHeight: PlaneChatTheme.tap)
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.groupedBackground)
+            .background(PlaneChatTheme.groupedBackground)
             .navigationTitle(peer.name)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -2176,7 +2176,7 @@ struct TypingBubble: View {
                     }
                 }
                 .padding(.horizontal, 14).padding(.vertical, 12)
-                .background(Theme.incomingBubble,
+                .background(PlaneChatTheme.incomingBubble,
                             in: BubbleShape(outgoing: false,
                                             hasTail: true))
             }
@@ -2215,8 +2215,8 @@ struct MessageBubble: View {
                         .padding(.horizontal, 14).padding(.vertical, 8)
                         .background(
                             message.outgoing
-                                ? AnyShapeStyle(Theme.blue)
-                                : AnyShapeStyle(Theme.incomingBubble),
+                                ? AnyShapeStyle(PlaneChatTheme.blue)
+                                : AnyShapeStyle(PlaneChatTheme.incomingBubble),
                             in: BubbleShape(outgoing: message.outgoing,
                                             hasTail: isLastInGroup))
                         .foregroundStyle(message.outgoing
@@ -2425,14 +2425,14 @@ struct RelaySetupGuideView: View {
                                         : "circle")
                                         .foregroundStyle(
                                             checked.contains(key)
-                                            ? Theme.blue : .secondary)
+                                            ? PlaneChatTheme.blue : .secondary)
                                     Text(item)
                                         .foregroundStyle(.primary)
                                         .multilineTextAlignment(.leading)
                                         .fixedSize(horizontal: false,
                                                    vertical: true)
                                 }
-                                .frame(minHeight: Theme.tap,
+                                .frame(minHeight: PlaneChatTheme.tap,
                                        alignment: .leading)
                                 .contentShape(Rectangle())
                             }
@@ -2447,17 +2447,17 @@ struct RelaySetupGuideView: View {
                             Button("Connect to relay") {
                                 model.connectRelay()
                             }
-                            .frame(minHeight: Theme.tap)
+                            .frame(minHeight: PlaneChatTheme.tap)
                         }
                     }
                 }
                 Section {
                     Button("Skip for now") { dismiss() }
-                        .frame(minHeight: Theme.tap)
+                        .frame(minHeight: PlaneChatTheme.tap)
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.groupedBackground)
+            .background(PlaneChatTheme.groupedBackground)
             .navigationTitle("Relay setup")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -2522,13 +2522,13 @@ struct PlaneChatSettingsView: View {
                     } label: {
                         Label("Nearby people",
                               systemImage: "antenna.radiowaves.left.and.right")
-                            .frame(minHeight: Theme.tap)
+                            .frame(minHeight: PlaneChatTheme.tap)
                     }
                     LabeledContent("Bluetooth", value: model.bluetoothStatus)
                     Button("Connect / restart Bluetooth") {
                         model.connectBluetooth()
                     }
-                    .frame(minHeight: Theme.tap)
+                    .frame(minHeight: PlaneChatTheme.tap)
                     Text("No pairing code: nearby PlaneChat devices find and connect to each other automatically over Bluetooth LE. Keep the app open on both devices — a locked phone may disappear from Nearby.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -2537,11 +2537,11 @@ struct PlaneChatSettingsView: View {
                     Button("Connect to relay") {
                         model.connectRelay()
                     }
-                    .frame(minHeight: Theme.tap)
+                    .frame(minHeight: PlaneChatTheme.tap)
                     Button("Relay setup guide") {
                         showRelayGuide = true
                     }
-                    .frame(minHeight: Theme.tap)
+                    .frame(minHeight: PlaneChatTheme.tap)
                     Text("Optional ESP32 / Raspberry Pi relay, so web users can reach each other without a native app nearby. Power the relay — it advertises as PlaneChat Relay — then tap Connect to relay; this app connects automatically and people on the relay appear in Nearby. Tap a person, not the relay. “Stored at relay” means the relay is holding the message; it is not on their phone yet. Messages are plaintext inside the relay. Follow airline and crew instructions on Bluetooth.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -2564,7 +2564,7 @@ struct PlaneChatSettingsView: View {
                                   systemImage: copiedShareCode
                                       ? "checkmark" : "doc.on.doc")
                         }
-                        .frame(minHeight: Theme.tap)
+                        .frame(minHeight: PlaneChatTheme.tap)
                         .accessibilityHint(
                             "Copies your share code to the clipboard")
                     }
@@ -2573,7 +2573,7 @@ struct PlaneChatSettingsView: View {
                             model.lock()
                             dismiss()
                         }
-                        .frame(minHeight: Theme.tap)
+                        .frame(minHeight: PlaneChatTheme.tap)
                     }
                     Text("Private mode: turn it on or off, or change your code, in Edit profile above. A new code locks out the old one immediately — tell your group in person.")
                         .font(.caption).foregroundStyle(.secondary)
@@ -2594,11 +2594,11 @@ struct PlaneChatSettingsView: View {
                     Button("Erase everything", role: .destructive) {
                         confirmWipe = true
                     }
-                    .frame(minHeight: Theme.tap)
+                    .frame(minHeight: PlaneChatTheme.tap)
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Theme.groupedBackground)
+            .background(PlaneChatTheme.groupedBackground)
             .navigationTitle("Settings")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
