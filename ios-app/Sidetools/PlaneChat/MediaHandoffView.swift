@@ -1,6 +1,8 @@
-// Imported verbatim from PlaneChat (github.com/Catoovey123/PlaneChat),
+// Imported from PlaneChat (github.com/Catoovey123/PlaneChat),
 // MIT License, Copyright (c) 2026 Caspar. See LICENSE-PlaneChat.txt.
-// Only change: `import PlaneChatCore` removed (same module in Sidetools).
+// Changes for Sidetools: `import PlaneChatCore` removed (same module),
+// and types renamed with a PlaneChat prefix to avoid collisions in the
+// single Sidetools module (e.g. Peer -> PlaneChatPeer).
 import SwiftUI
 #if os(iOS)
 import UIKit
@@ -10,7 +12,7 @@ import AppKit
 
 /// A photo/video picked in the composer, copied to a temp file so the
 /// share sheet can be handed the actual file.
-struct PendingMedia: Identifiable {
+struct PlaneChatPendingMedia: Identifiable {
     let id = UUID()
     let url: URL
     var fileName: String { url.lastPathComponent }
@@ -21,8 +23,8 @@ struct PendingMedia: Identifiable {
 /// only launches the user's "PlaneChat AirDrop" shortcut by URL — a
 /// URL cannot carry the file bytes, so the shortcut has to ask for
 /// the file again. Neither path confirms receipt.
-struct MediaHandoffSheet: View {
-    var media: PendingMedia
+struct PlaneChatMediaHandoffSheet: View {
+    var media: PlaneChatPendingMedia
     var onShareSheet: () -> Void
     var onShortcut: () -> Void
     var onCancel: () -> Void
@@ -87,9 +89,9 @@ struct MediaHandoffSheet: View {
 /// Launches the user's shortcut by URL. Reports only whether Shortcuts
 /// opened — it cannot tell whether the shortcut exists, ran, or
 /// AirDropped anything.
-enum ShortcutRunner {
+enum PlaneChatShortcutRunner {
     static func run(onOpened: @escaping (Bool) -> Void) {
-        guard let url = MediaHandoff.shortcutURL() else { onOpened(false); return }
+        guard let url = PlaneChatMediaHandoff.shortcutURL() else { onOpened(false); return }
         #if os(iOS)
         UIApplication.shared.open(url, options: [:]) { onOpened($0) }
         #else
@@ -102,7 +104,7 @@ enum ShortcutRunner {
 /// onComplete(completed, wasAirDrop): on iOS this fires when the
 /// chosen activity finishes or is cancelled; on Mac it fires when a
 /// service is chosen (the transfer itself is not observable).
-enum ShareSheetPresenter {
+enum PlaneChatShareSheetPresenter {
     #if os(iOS)
     static func present(url: URL, onComplete: @escaping (Bool, Bool) -> Void) {
         let activity = UIActivityViewController(activityItems: [url],
@@ -126,14 +128,14 @@ enum ShareSheetPresenter {
     #else
     // Retained until the picker reports a choice.
     private static var picker: NSSharingServicePicker?
-    private static var delegate: SharePickerDelegate?
+    private static var delegate: PlaneChatSharePickerDelegate?
 
     static func present(url: URL, onComplete: @escaping (Bool, Bool) -> Void) {
         guard let view = NSApp.keyWindow?.contentView else {
             onComplete(false, false); return
         }
         let picker = NSSharingServicePicker(items: [url])
-        let delegate = SharePickerDelegate { chosen, wasAirDrop in
+        let delegate = PlaneChatSharePickerDelegate { chosen, wasAirDrop in
             Self.picker = nil
             Self.delegate = nil
             onComplete(chosen, wasAirDrop)
@@ -147,7 +149,7 @@ enum ShareSheetPresenter {
 }
 
 #if os(macOS)
-final class SharePickerDelegate: NSObject, NSSharingServicePickerDelegate {
+final class PlaneChatSharePickerDelegate: NSObject, NSSharingServicePickerDelegate {
     private let onChoose: (Bool, Bool) -> Void
     init(onChoose: @escaping (Bool, Bool) -> Void) { self.onChoose = onChoose }
     func sharingServicePicker(_ sharingServicePicker: NSSharingServicePicker,

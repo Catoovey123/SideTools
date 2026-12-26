@@ -307,7 +307,7 @@ struct SidetoolsProductivity: View {
 struct SidetoolsVoiceNotes: View {
     @AppStorage("sidetools.notes") private var notes = ""
     @StateObject private var recorder = SidetoolsRecorder()
-    @StateObject private var planeChatModel = AppModel()
+    @StateObject private var planeChatModel = PlaneChatAppModel()
 
     var body: some View {
         SidetoolsPage(title: "Voice, Notes & Offline Messaging") {

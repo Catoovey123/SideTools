@@ -1,6 +1,8 @@
-// Imported verbatim from PlaneChat (github.com/Catoovey123/PlaneChat),
+// Imported from PlaneChat (github.com/Catoovey123/PlaneChat),
 // MIT License, Copyright (c) 2026 Caspar. See LICENSE-PlaneChat.txt.
-// Only change: `import PlaneChatCore` removed (same module in Sidetools).
+// Changes for Sidetools: `import PlaneChatCore` removed (same module),
+// and types renamed with a PlaneChat prefix to avoid collisions in the
+// single Sidetools module (e.g. Peer -> PlaneChatPeer).
 import Foundation
 import CryptoKit
 #if os(iOS)
@@ -10,9 +12,9 @@ import AppKit
 #endif
 
 @MainActor
-final class AppModel: ObservableObject {
-    @Published var peers: [Peer] = []
-    @Published var messages: [ChatMessage] = []
+final class PlaneChatAppModel: ObservableObject {
+    @Published var peers: [PlaneChatPeer] = []
+    @Published var messages: [PlaneChatChatMessage] = []
     @Published var bluetoothStatus = "Bluetooth not started yet"
     /// Hardware relay (ESP32/Pi) status for Settings. The relay is
     /// infrastructure, not a peer: it never enters `peers`.
@@ -21,15 +23,15 @@ final class AppModel: ObservableObject {
     /// Chosen identity (name, avatar colour, private mode), persisted
     /// in the encrypted store. Before the first-open sheet is saved
     /// this is a placeholder and is NOT persisted (see persist()).
-    @Published var profile: UserProfile
+    @Published var profile: PlaneChatUserProfile
     /// True until two-step first-open onboarding finishes (profile,
     /// then Bluetooth permission/connect). Drives the Liquid Glass
     /// onboarding sheet; Bluetooth managers are not even created
     /// until step 2, so the system permission prompt appears in
     /// context and we never advertise a name the user did not choose.
     @Published var needsOnboarding: Bool
-    /// Which onboarding step to show/resume at (see Onboarding.step).
-    @Published var onboardingStep: OnboardingStep
+    /// Which onboarding step to show/resume at (see PlaneChatOnboarding.step).
+    @Published var onboardingStep: PlaneChatOnboardingStep
     private var onboardingDone: Bool?
     @Published var hasPrivateKey = false
     /// Open profile: always true. Private profile: true once the key
@@ -56,12 +58,12 @@ final class AppModel: ObservableObject {
     var displayName: String { profile.name }
 
     let deviceID: String   // peerId, e.g. "ios-8f3ka2"
-    private let bluetooth = BluetoothService()
-    private let store: EncryptedStore
-    private var queue = OutboundQueue()
-    private var reassembler = EnvelopeReassembler()
-    private var gateRecord: GateRecord?
-    private var rateLimiter = RateLimiter()
+    private let bluetooth = PlaneChatBluetoothService()
+    private let store: PlaneChatEncryptedStore
+    private var queue = PlaneChatOutboundQueue()
+    private var reassembler = PlaneChatEnvelopeReassembler()
+    private var gateRecord: PlaneChatGateRecord?
+    private var rateLimiter = PlaneChatRateLimiter()
     private var sessionKey: String?      // in memory only, never persisted
     /// Codes entered for private peers, in memory only, never persisted.
     private var peerKeys: [String: String] = [:]
@@ -72,8 +74,8 @@ final class AppModel: ObservableObject {
     private var lastTypingSent: [String: Date] = [:]
 
     init() {
-        if let saved = KeychainStore.load(account: "peer-id"),
-           let id = String(data: saved, encoding: .utf8), Peer.isValidPeerID(id) {
+        if let saved = PlaneChatKeychainStore.load(account: "peer-id"),
+           let id = String(data: saved, encoding: .utf8), PlaneChatPeer.isValidPeerID(id) {
             deviceID = id
         } else {
             #if os(iOS)
@@ -83,34 +85,34 @@ final class AppModel: ObservableObject {
             #endif
             let suffix = String((0..<6).map { _ in "abcdefghjkmnpqrstuvwxyz23456789".randomElement()! })
             deviceID = "\(prefix)-\(suffix)"
-            KeychainStore.save(Data(deviceID.utf8), account: "peer-id")
+            PlaneChatKeychainStore.save(Data(deviceID.utf8), account: "peer-id")
         }
         let legacyName = UserDefaults.standard.string(forKey: "planechat.name")
 
         let key: SymmetricKey
-        if let saved = KeychainStore.load(account: "store-key") {
-            key = EncryptedStore.key(from: saved)
+        if let saved = PlaneChatKeychainStore.load(account: "store-key") {
+            key = PlaneChatEncryptedStore.key(from: saved)
         } else {
-            key = EncryptedStore.newDeviceKey()
-            KeychainStore.save(EncryptedStore.data(from: key), account: "store-key")
+            key = PlaneChatEncryptedStore.newDeviceKey()
+            PlaneChatKeychainStore.save(PlaneChatEncryptedStore.data(from: key), account: "store-key")
         }
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("PlaneChat", isDirectory: true)
-        store = EncryptedStore(fileURL: dir.appendingPathComponent("store.sealed"), key: key)
+        store = PlaneChatEncryptedStore(fileURL: dir.appendingPathComponent("store.sealed"), key: key)
 
-        var savedProfile: UserProfile?
+        var savedProfile: PlaneChatUserProfile?
         var savedOnboardingDone: Bool?
         if let snapshot = try? store.load() {
             peers = snapshot.peers.map { var p = $0; p.isConnected = false; return p }
             messages = snapshot.messages
-            queue = OutboundQueue(items: snapshot.queue, seenMessageIDs: snapshot.seenMessageIDs)
+            queue = PlaneChatOutboundQueue(items: snapshot.queue, seenMessageIDs: snapshot.seenMessageIDs)
             savedProfile = snapshot.profile
             savedOnboardingDone = snapshot.onboardingDone
             unreadPeerIDs = Set(snapshot.unreadPeerIDs ?? [])
         }
         onboardingDone = savedOnboardingDone
-        if let data = KeychainStore.load(account: "gate-record") {
-            gateRecord = try? JSONDecoder().decode(GateRecord.self, from: data)
+        if let data = PlaneChatKeychainStore.load(account: "gate-record") {
+            gateRecord = try? JSONDecoder().decode(PlaneChatGateRecord.self, from: data)
             hasPrivateKey = gateRecord != nil
         }
         if let savedProfile {
@@ -118,15 +120,15 @@ final class AppModel: ObservableObject {
         } else if legacyName != nil || gateRecord != nil {
             // Existing user from before profiles: keep their name and
             // private key, pick a stable avatar colour, no sheet.
-            profile = UserProfile(name: legacyName ?? Self.defaultName,
-                                  colorIndex: UserProfile.colorIndex(forSeed: deviceID),
+            profile = PlaneChatUserProfile(name: legacyName ?? Self.defaultName,
+                                  colorIndex: PlaneChatUserProfile.colorIndex(forSeed: deviceID),
                                   privateMode: gateRecord != nil)
         } else {
-            profile = UserProfile(name: "",
-                                  colorIndex: UserProfile.colorIndex(forSeed: deviceID),
+            profile = PlaneChatUserProfile(name: "",
+                                  colorIndex: PlaneChatUserProfile.colorIndex(forSeed: deviceID),
                                   privateMode: false)
         }
-        onboardingStep = Onboarding.step(
+        onboardingStep = PlaneChatOnboarding.step(
             profileChosen: savedProfile != nil,
             onboardingDone: savedOnboardingDone,
             hasLegacyIdentity: legacyName != nil || gateRecord != nil)
@@ -134,8 +136,8 @@ final class AppModel: ObservableObject {
         // The Keychain gate record is the truth about private mode.
         if !needsOnboarding { profile.privateMode = gateRecord != nil }
         isUnlocked = gateRecord == nil
-        if let data = KeychainStore.load(account: "rate-limiter") {
-            rateLimiter = (try? JSONDecoder().decode(RateLimiter.self, from: data)) ?? RateLimiter()
+        if let data = PlaneChatKeychainStore.load(account: "rate-limiter") {
+            rateLimiter = (try? JSONDecoder().decode(PlaneChatRateLimiter.self, from: data)) ?? PlaneChatRateLimiter()
         }
         lockWait = rateLimiter.waitRemaining()
 
@@ -202,7 +204,7 @@ final class AppModel: ObservableObject {
         #endif
     }
     var shareCode: String? {
-        sessionKey.map { ShareCode.make(peerId: deviceID, key: $0) }
+        sessionKey.map { PlaneChatShareCode.make(peerId: deviceID, key: $0) }
     }
 
     // MARK: Profile
@@ -217,20 +219,20 @@ final class AppModel: ObservableObject {
     @discardableResult
     func saveProfile(name: String, colorIndex: Int, privateMode: Bool,
                      newKey: String?) -> Bool {
-        let cleanName = UserProfile.normalizedName(name)
+        let cleanName = PlaneChatUserProfile.normalizedName(name)
         guard !cleanName.isEmpty else { return false }
         let key = newKey?.trimmingCharacters(in: .whitespaces) ?? ""
         if privateMode {
             if !key.isEmpty {
                 // Own key (onboarding or rotate): NEW format only,
                 // never a legacy 5-digit key.
-                guard PrivateKey.isValid(key) else { return false }
+                guard PlaneChatPrivateKey.isValid(key) else { return false }
             } else {
                 guard gateRecord != nil else { return false }
             }
         }
         let wasOnboarding = needsOnboarding
-        profile = UserProfile(name: cleanName, colorIndex: colorIndex,
+        profile = PlaneChatUserProfile(name: cleanName, colorIndex: colorIndex,
                               privateMode: privateMode)
         if wasOnboarding {
             // Step 1 done; step 2 (Bluetooth permission/connect) is
@@ -264,7 +266,7 @@ final class AppModel: ObservableObject {
         return true
     }
 
-    /// Onboarding step 2 / Settings > Bluetooth & pairing: create the
+    /// PlaneChatOnboarding step 2 / Settings > Bluetooth & pairing: create the
     /// CoreBluetooth managers (first time = system permission prompt)
     /// and start scanning + advertising under the chosen name. There
     /// is no pairing code: nearby PlaneChat devices connect
@@ -310,7 +312,7 @@ final class AppModel: ObservableObject {
     /// peers pick up the new public info. Old proofs stop working at once.
     func setPrivateKey(_ key: String) -> Bool {
         // Own key: NEW format only, never a legacy 5-digit key.
-        guard PrivateKey.isValid(key) else { return false }
+        guard PlaneChatPrivateKey.isValid(key) else { return false }
         applyPrivateKey(key)
         profile.privateMode = true
         persist()
@@ -319,12 +321,12 @@ final class AppModel: ObservableObject {
     }
 
     private func applyPrivateKey(_ key: String) {
-        let key = PrivateKey.normalize(key)
-        let record = GateRecord(key: key)
+        let key = PlaneChatPrivateKey.normalize(key)
+        let record = PlaneChatGateRecord(key: key)
         gateRecord = record
         hasPrivateKey = true
         if let data = try? JSONEncoder().encode(record) {
-            KeychainStore.save(data, account: "gate-record")
+            PlaneChatKeychainStore.save(data, account: "gate-record")
         }
         sessionKey = key
         isUnlocked = true
@@ -338,7 +340,7 @@ final class AppModel: ObservableObject {
         hasPrivateKey = false
         sessionKey = nil
         isUnlocked = true // open profile: nothing to unlock
-        KeychainStore.delete(account: "gate-record")
+        PlaneChatKeychainStore.delete(account: "gate-record")
     }
 
     func unlock(with key: String) -> Bool {
@@ -347,7 +349,7 @@ final class AppModel: ObservableObject {
         // Existing stored verifier: a legacy 5-digit key still
         // unlocks (matches() normalises, legacy unchanged).
         if record.matches(key: key) {
-            sessionKey = PrivateKey.normalize(key)
+            sessionKey = PlaneChatPrivateKey.normalize(key)
             isUnlocked = true
             rateLimiter.recordSuccess()
             persistRateLimiter()
@@ -374,7 +376,7 @@ final class AppModel: ObservableObject {
     /// Open peers: tap and message, no code. Private peers: only once
     /// their code has been accepted, or we hold a session key of our
     /// own (the shared group key model: same key, proof attached).
-    func canMessage(_ peer: Peer) -> Bool {
+    func canMessage(_ peer: PlaneChatPeer) -> Bool {
         !peer.isPrivate || unlockedPeerIDs.contains(peer.id)
             || (sessionKey != nil && !rejectedPeerIDs.contains(peer.id))
     }
@@ -385,28 +387,28 @@ final class AppModel: ObservableObject {
     /// code is told to you here instead of silently queueing messages
     /// they will reject. The code is kept in memory for this session
     /// (per-message proofs still need it) and never persisted.
-    func submitPeerCode(_ code: String, for peer: Peer) {
+    func submitPeerCode(_ code: String, for peer: PlaneChatPeer) {
         guard peer.isPrivate, let info = peer.privateInfo else { return }
-        guard PrivateKey.isAccepted(code) else {
+        guard PlaneChatPrivateKey.isAccepted(code) else {
             authFeedback[peer.id] = "Enter their 10-character key (letters/numbers, case doesn't matter) — or their old 5-digit key."
             return
         }
-        let code = PrivateKey.normalize(code)
+        let code = PlaneChatPrivateKey.normalize(code)
         peerKeys[peer.id] = code
         rejectedPeerIDs.remove(peer.id)
         authFeedback[peer.id] = nil
         sendAuth(code: code, info: info, peerID: peer.id)
     }
 
-    private func sendAuth(code: String, info: PrivateInfo, peerID: String) {
-        let proof = PrivateKey.proof(key: code, target: info,
+    private func sendAuth(code: String, info: PlaneChatPrivateInfo, peerID: String) {
+        let proof = PlaneChatPrivateKey.proof(key: code, target: info,
                                      targetPeerId: peerID, senderPeerId: deviceID)
-        let envelope = AuthEnvelope(for: peerID, from: deviceID, proof: proof)
+        let envelope = PlaneChatAuthEnvelope(for: peerID, from: deviceID, proof: proof)
         var sent = false
         if bluetooth.hasAnyLink, let data = try? JSONEncoder().encode(envelope),
-           let frames = try? Wire.frames(type: .auth, messageId: freshWireId(),
+           let frames = try? PlaneChatWire.frames(type: .auth, messageId: freshWireId(),
                                          envelope: data,
-                                         maxFrame: PlaneProtocol.defaultMaxFrame) {
+                                         maxFrame: PlaneChatProtocol.defaultMaxFrame) {
             sent = bluetooth.send(frames: frames)
         }
         guard sent else {
@@ -430,7 +432,7 @@ final class AppModel: ObservableObject {
     /// private group still gets tap-and-message. A rejection is
     /// remembered, so we never spam their rate limiter retrying a
     /// code they already refused; the chat then asks for their code.
-    private func retryAuthIfNeeded(for peer: Peer) {
+    private func retryAuthIfNeeded(for peer: PlaneChatPeer) {
         guard peer.isPrivate, let info = peer.privateInfo,
               !unlockedPeerIDs.contains(peer.id),
               pendingAuthPeerID == nil else { return }
@@ -448,24 +450,24 @@ final class AppModel: ObservableObject {
 
     private func persistRateLimiter() {
         if let data = try? JSONEncoder().encode(rateLimiter) {
-            KeychainStore.save(data, account: "rate-limiter")
+            PlaneChatKeychainStore.save(data, account: "rate-limiter")
         }
     }
 
     // MARK: Sending
 
-    func messages(for peerID: String) -> [ChatMessage] {
+    func messages(for peerID: String) -> [PlaneChatChatMessage] {
         messages.filter { $0.peerID == peerID }.sorted { $0.date < $1.date }
     }
 
-    func send(text: String, to peer: Peer) {
+    func send(text: String, to peer: PlaneChatPeer) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         // Private peer with no accepted code / session key: refuse
         // here too, not just in the UI, so nothing queues up to be
         // rejected by their gate.
         guard canMessage(peer), !trimmed.isEmpty,
-              trimmed.count <= PlaneProtocol.maxChatChars else { return }
-        let message = ChatMessage(peerID: peer.id, text: trimmed, outgoing: true, state: .queued)
+              trimmed.count <= PlaneChatProtocol.maxChatChars else { return }
+        let message = PlaneChatChatMessage(peerID: peer.id, text: trimmed, outgoing: true, state: .queued)
         messages.append(message)
         enqueue(message: message, peer: peer)
         lastTypingSent[peer.id] = nil
@@ -477,22 +479,22 @@ final class AppModel: ObservableObject {
     /// Build + queue the wire envelope for an outgoing message.
     /// Shared by send() and retry() so a retried "Not Delivered"
     /// message keeps its end-to-end id (receiver dedupes on it).
-    private func enqueue(message: ChatMessage, peer: Peer) {
-        var envelope = ChatEnvelope(
+    private func enqueue(message: PlaneChatChatMessage, peer: PlaneChatPeer) {
+        var envelope = PlaneChatChatEnvelope(
             id: message.id, text: message.text,
             ts: Int64(message.date.timeIntervalSince1970 * 1000),
-            from: ChatFrom(peerId: deviceID, name: displayName,
+            from: PlaneChatChatFrom(peerId: deviceID, name: displayName,
                            avatarColor: profile.colorIndex),
             to: peer.id, hops: 1)
         // Their code if we entered one, else our own session key
         // (shared group key). Per-message proof either way.
         if let info = peer.privateInfo, info.required,
            let key = peerKeys[peer.id] ?? sessionKey {
-            envelope.auth = PrivateKey.proof(key: key, target: info, targetPeerId: peer.id,
+            envelope.auth = PlaneChatPrivateKey.proof(key: key, target: info, targetPeerId: peer.id,
                                              senderPeerId: deviceID, chatId: message.id)
         }
         if let data = try? JSONEncoder().encode(envelope) {
-            queue.enqueue(QueuedFrame(id: message.id, peerID: peer.id,
+            queue.enqueue(PlaneChatQueuedFrame(id: message.id, peerID: peer.id,
                                       wireMessageId: freshWireId(), envelope: data))
         } else {
             updateState(message.id, .failed)
@@ -500,7 +502,7 @@ final class AppModel: ObservableObject {
     }
 
     /// Tap "Not Delivered" to try again with the same message id.
-    func retry(message: ChatMessage, peer: Peer) {
+    func retry(message: PlaneChatChatMessage, peer: PlaneChatPeer) {
         guard message.outgoing, message.state == .failed,
               canMessage(peer) else { return }
         updateState(message.id, .queued)
@@ -533,7 +535,7 @@ final class AppModel: ObservableObject {
     }
 
     /// Last message per peer, for list previews/sorting.
-    func lastMessage(for peerID: String) -> ChatMessage? {
+    func lastMessage(for peerID: String) -> PlaneChatChatMessage? {
         messages(for: peerID).last
     }
 
@@ -543,7 +545,7 @@ final class AppModel: ObservableObject {
     /// per peer (the receiver expires it after 6s). Never queued:
     /// a stale typing bubble is worse than none. Private peers get
     /// the same proof treatment as chat, windowed so it goes stale.
-    func sendTyping(to peer: Peer, isTyping: Bool) {
+    func sendTyping(to peer: PlaneChatPeer, isTyping: Bool) {
         guard canMessage(peer), bluetooth.hasAnyLink else { return }
         if isTyping {
             if let last = lastTypingSent[peer.id],
@@ -553,23 +555,23 @@ final class AppModel: ObservableObject {
             lastTypingSent[peer.id] = nil
         }
         let ts = Int64(Date().timeIntervalSince1970 * 1000)
-        var envelope = TypingEnvelope(
+        var envelope = PlaneChatTypingEnvelope(
             ts: ts,
-            from: ChatFrom(peerId: deviceID, name: displayName,
+            from: PlaneChatChatFrom(peerId: deviceID, name: displayName,
                            avatarColor: profile.colorIndex),
             to: peer.id, typing: isTyping)
         if let info = peer.privateInfo, info.required,
            let key = peerKeys[peer.id] ?? sessionKey {
-            envelope.auth = PrivateKey.proof(
+            envelope.auth = PlaneChatPrivateKey.proof(
                 key: key, target: info, targetPeerId: peer.id,
                 senderPeerId: deviceID,
-                chatId: TypingEnvelope.proofChatID(ts: ts))
+                chatId: PlaneChatTypingEnvelope.proofChatID(ts: ts))
         }
         if let data = try? JSONEncoder().encode(envelope),
-           let frames = try? Wire.frames(type: .typing,
+           let frames = try? PlaneChatWire.frames(type: .typing,
                                          messageId: freshWireId(),
                                          envelope: data,
-                                         maxFrame: PlaneProtocol.defaultMaxFrame) {
+                                         maxFrame: PlaneChatProtocol.defaultMaxFrame) {
             bluetooth.send(frames: frames)
         }
     }
@@ -594,11 +596,11 @@ final class AppModel: ObservableObject {
     /// the thread. Deliberately NOT queued or sent over Bluetooth and
     /// never marked delivered: the share sheet / Shortcut gives us no
     /// receipt, and the peer does not see this note.
-    func recordMediaHandoff(fileName: String, via method: MediaHandoffMethod,
-                            to peer: Peer) {
-        messages.append(ChatMessage(
+    func recordMediaHandoff(fileName: String, via method: PlaneChatMediaHandoffMethod,
+                            to peer: PlaneChatPeer) {
+        messages.append(PlaneChatChatMessage(
             peerID: peer.id,
-            text: MediaHandoff.placeholderText(fileName: fileName, via: method),
+            text: PlaneChatMediaHandoff.placeholderText(fileName: fileName, via: method),
             outgoing: true, state: .handedOff, handoff: method.rawValue))
         persist()
     }
@@ -609,8 +611,8 @@ final class AppModel: ObservableObject {
         for peer in peers {
             // Stop-and-wait: one envelope in flight per peer.
             guard let item = queue.due(for: peer.id).first else { continue }
-            let maxFrame = min(peer.maxFrame, PlaneProtocol.maxSendFrame)
-            if let frames = try? Wire.frames(type: .chat, messageId: item.wireMessageId,
+            let maxFrame = min(peer.maxFrame, PlaneChatProtocol.maxSendFrame)
+            if let frames = try? PlaneChatWire.frames(type: .chat, messageId: item.wireMessageId,
                                              envelope: item.envelope, maxFrame: maxFrame),
                bluetooth.send(frames: frames) {
                 queue.markAttempt(id: item.id)
@@ -622,22 +624,22 @@ final class AppModel: ObservableObject {
 
     private func sendHello(kind: String) {
         guard bluetooth.hasAnyLink else { return }
-        let hello = HelloEnvelope(
+        let hello = PlaneChatHelloEnvelope(
             kind: kind, peerId: deviceID, name: displayName, app: appName,
-            maxFrame: bluetooth.receiveMaxFrame, caps: PlaneProtocol.caps,
+            maxFrame: bluetooth.receiveMaxFrame, caps: PlaneChatProtocol.caps,
             private: gateRecord?.publicInfo, avatarColor: profile.colorIndex)
         guard let data = try? JSONEncoder().encode(hello) else { return }
         // Hello goes at 20-byte frames until sizes are negotiated; a
         // welcome can use the peer's advertised size, but 20 always works.
-        if let frames = try? Wire.frames(type: kind == "hello" ? .hello : .welcome,
+        if let frames = try? PlaneChatWire.frames(type: kind == "hello" ? .hello : .welcome,
                                          messageId: freshWireId(), envelope: data,
-                                         maxFrame: PlaneProtocol.defaultMaxFrame) {
+                                         maxFrame: PlaneChatProtocol.defaultMaxFrame) {
             bluetooth.send(frames: frames)
         }
     }
 
-    private func sendAck(wireMessageId: UInt32, status: AckStatus) {
-        if let frame = try? Wire.encode(Frame(type: .ack, messageId: wireMessageId,
+    private func sendAck(wireMessageId: UInt32, status: PlaneChatAckStatus) {
+        if let frame = try? PlaneChatWire.encode(PlaneChatFrame(type: .ack, messageId: wireMessageId,
                                               payload: Data([status.rawValue]))) {
             bluetooth.send(frames: [frame])
         }
@@ -652,10 +654,10 @@ final class AppModel: ObservableObject {
     // MARK: Receiving
 
     private func handleFrameData(_ data: Data) {
-        guard let frame = try? Wire.decode(data) else { return } // drop whole, no NACK
+        guard let frame = try? PlaneChatWire.decode(data) else { return } // drop whole, no NACK
         switch frame.type {
         case .ack:
-            guard let raw = frame.payload.first, let status = AckStatus(rawValue: raw) else { return }
+            guard let raw = frame.payload.first, let status = PlaneChatAckStatus(rawValue: raw) else { return }
             switch status {
             case .accepted, .storedAtRelay:
                 if let id = queue.acknowledge(wireMessageId: frame.messageId) {
@@ -681,7 +683,7 @@ final class AppModel: ObservableObject {
                 flushQueue()
             }
         case .ping:
-            if let pong = try? Wire.encode(Frame(type: .pong, messageId: frame.messageId)) {
+            if let pong = try? PlaneChatWire.encode(PlaneChatFrame(type: .pong, messageId: frame.messageId)) {
                 bluetooth.send(frames: [pong])
             }
         case .pong, .bye:
@@ -692,9 +694,9 @@ final class AppModel: ObservableObject {
                 if frame.seq == frame.total - 1 {
                     let missing = reassembler.missingSeqs(messageId: frame.messageId)
                     if !missing.isEmpty,
-                       let nack = try? Wire.encode(Frame(
+                       let nack = try? PlaneChatWire.encode(PlaneChatFrame(
                            type: .nack, messageId: frame.messageId,
-                           payload: Wire.nackPayload(missing: Array(missing.prefix(2))))) {
+                           payload: PlaneChatWire.nackPayload(missing: Array(missing.prefix(2))))) {
                         bluetooth.send(frames: [nack])
                     }
                 }
@@ -705,19 +707,19 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func handleEnvelope(type: FrameType, wireMessageId: UInt32, data: Data) {
+    private func handleEnvelope(type: PlaneChatFrameType, wireMessageId: UInt32, data: Data) {
         switch type {
         case .hello, .welcome:
-            guard let hello = try? JSONDecoder().decode(HelloEnvelope.self, from: data),
-                  hello.peerId != deviceID, Peer.isValidPeerID(hello.peerId) else { return }
-            if PlaneProtocol.isHardwareRelay(app: hello.app,
+            guard let hello = try? JSONDecoder().decode(PlaneChatHelloEnvelope.self, from: data),
+                  hello.peerId != deviceID, PlaneChatPeer.isValidPeerID(hello.peerId) else { return }
+            if PlaneChatProtocol.isHardwareRelay(app: hello.app,
                                              peerId: hello.peerId) {
                 // Infrastructure, not a person: status + directory
                 // only, never a peer/conversation.
                 relayPeerID = hello.peerId
                 let people = (hello.directory ?? []).filter {
                     $0.peerId != deviceID
-                        && !PlaneProtocol.isHardwareRelay(
+                        && !PlaneChatProtocol.isHardwareRelay(
                             app: nil, peerId: $0.peerId)
                 }
                 relayStatus = "Connected to PlaneChat Relay · "
@@ -726,7 +728,7 @@ final class AppModel: ObservableObject {
                         : "\(people.count) people via relay")
                 for entry in people
                 where peers.first(where: { $0.id == entry.peerId }) == nil {
-                    upsertPeer(Peer(id: entry.peerId, name: entry.name,
+                    upsertPeer(PlaneChatPeer(id: entry.peerId, name: entry.name,
                                     platform: "via relay",
                                     lastSeen: Date(), isConnected: false,
                                     privateInfo: entry.`private`,
@@ -737,7 +739,7 @@ final class AppModel: ObservableObject {
                 return
             }
             let existing = peers.first { $0.id == hello.peerId }
-            let peer = Peer(id: hello.peerId, name: String(hello.name.prefix(64)),
+            let peer = PlaneChatPeer(id: hello.peerId, name: String(hello.name.prefix(64)),
                             platform: hello.app, rssi: existing?.rssi,
                             lastSeen: Date(), isConnected: true,
                             privateInfo: hello.`private`, maxFrame: max(20, hello.maxFrame),
@@ -745,10 +747,10 @@ final class AppModel: ObservableObject {
             upsertPeer(peer)
             for entry in hello.directory ?? []
             where entry.peerId != deviceID
-                && !PlaneProtocol.isHardwareRelay(app: nil,
+                && !PlaneChatProtocol.isHardwareRelay(app: nil,
                                                   peerId: entry.peerId) {
                 if peers.first(where: { $0.id == entry.peerId }) == nil {
-                    upsertPeer(Peer(id: entry.peerId, name: entry.name, platform: "via relay",
+                    upsertPeer(PlaneChatPeer(id: entry.peerId, name: entry.name, platform: "via relay",
                                     lastSeen: Date(), isConnected: false,
                                     privateInfo: entry.`private`,
                                     avatarColorIndex: entry.avatarColor))
@@ -758,13 +760,13 @@ final class AppModel: ObservableObject {
             if type == .hello { sendHello(kind: "welcome") } // duplicate hellos re-answered
             flushQueue()
         case .chat:
-            guard let chat = try? JSONDecoder().decode(ChatEnvelope.self, from: data),
+            guard let chat = try? JSONDecoder().decode(PlaneChatChatEnvelope.self, from: data),
                   let from = chat.from, from.peerId != deviceID else {
                 sendAck(wireMessageId: wireMessageId, status: .malformed)
                 return
             }
             // Nobody messages the relay itself; drop without a chat.
-            if PlaneProtocol.isHardwareRelay(app: nil,
+            if PlaneChatProtocol.isHardwareRelay(app: nil,
                                              peerId: from.peerId) { return }
             // Relayed frame for someone else: drop without ACKing.
             if let to = chat.to, to != deviceID, to != "*" { return }
@@ -795,7 +797,7 @@ final class AppModel: ObservableObject {
                 peers[i].name = String(from.name.prefix(64))
                 peers[i].lastSeen = Date()
             } else {
-                upsertPeer(Peer(id: from.peerId, name: from.name, platform: "nearby",
+                upsertPeer(PlaneChatPeer(id: from.peerId, name: from.name, platform: "nearby",
                                 lastSeen: Date(), isConnected: true,
                                 avatarColorIndex: from.avatarColor))
             }
@@ -803,29 +805,29 @@ final class AppModel: ObservableObject {
             if openPeerID != from.peerId {
                 unreadPeerIDs.insert(from.peerId)
             }
-            messages.append(ChatMessage(
+            messages.append(PlaneChatChatMessage(
                 id: chat.id, peerID: from.peerId,
-                text: String(chat.text.prefix(PlaneProtocol.maxChatChars)),
+                text: String(chat.text.prefix(PlaneChatProtocol.maxChatChars)),
                 outgoing: false,
                 date: Date(timeIntervalSince1970: TimeInterval(chat.ts) / 1000),
                 state: .received))
             sendAck(wireMessageId: wireMessageId, status: .accepted)
             persist()
         case .auth:
-            guard let auth = try? JSONDecoder().decode(AuthEnvelope.self, from: data),
+            guard let auth = try? JSONDecoder().decode(PlaneChatAuthEnvelope.self, from: data),
                   auth.`for` == deviceID, let record = gateRecord else { return }
             let wait = rateLimiter.waitRemaining()
             let ok = wait <= 0 && record.verify(proof: auth.proof, targetPeerId: deviceID,
                                                 senderPeerId: auth.from)
             if ok { rateLimiter.recordSuccess() } else { rateLimiter.recordFailure() }
             persistRateLimiter()
-            let result = AuthResultEnvelope(
+            let result = PlaneChatAuthResultEnvelope(
                 ok: ok, reason: ok ? nil : (wait > 0 ? "cooldown" : "bad-proof"),
                 retryAfterMs: wait > 0 ? Int(wait * 1000) : nil)
             if let payload = try? JSONEncoder().encode(result),
-               let frames = try? Wire.frames(type: .authResult, messageId: freshWireId(),
+               let frames = try? PlaneChatWire.frames(type: .authResult, messageId: freshWireId(),
                                              envelope: payload,
-                                             maxFrame: PlaneProtocol.defaultMaxFrame) {
+                                             maxFrame: PlaneChatProtocol.defaultMaxFrame) {
                 bluetooth.send(frames: frames)
             }
         case .authResult:
@@ -836,7 +838,7 @@ final class AppModel: ObservableObject {
             // so the worst case is a composer that unlocks early and
             // messages their gate then rejects.
             guard let peerID = pendingAuthPeerID,
-                  let result = try? JSONDecoder().decode(AuthResultEnvelope.self, from: data)
+                  let result = try? JSONDecoder().decode(PlaneChatAuthResultEnvelope.self, from: data)
             else { return }
             pendingAuthPeerID = nil
             if result.ok {
@@ -853,9 +855,9 @@ final class AppModel: ObservableObject {
             }
         case .typing:
             guard let typing = try? JSONDecoder().decode(
-                    TypingEnvelope.self, from: data),
+                    PlaneChatTypingEnvelope.self, from: data),
                   let from = typing.from, from.peerId != deviceID,
-                  Peer.isValidPeerID(from.peerId),
+                  PlaneChatPeer.isValidPeerID(from.peerId),
                   typing.to == deviceID else { return }
             // Stale or future-dated signals are dropped, not shown.
             let ageMs = Int64(Date().timeIntervalSince1970 * 1000) - typing.ts
@@ -871,7 +873,7 @@ final class AppModel: ObservableObject {
                         record.verify(
                             proof: proof, targetPeerId: deviceID,
                             senderPeerId: from.peerId,
-                            chatId: TypingEnvelope.proofChatID(ts: $0))
+                            chatId: PlaneChatTypingEnvelope.proofChatID(ts: $0))
                     }
                 } ?? false
                 guard ok else { return }
@@ -886,29 +888,29 @@ final class AppModel: ObservableObject {
         for i in peers.indices where peers[i].isConnected { peers[i].rssi = rssi }
     }
 
-    private func upsertPeer(_ peer: Peer) {
+    private func upsertPeer(_ peer: PlaneChatPeer) {
         if let i = peers.firstIndex(where: { $0.id == peer.id }) { peers[i] = peer }
         else { peers.append(peer) }
         persist()
     }
 
-    private func updateState(_ id: String, _ state: MessageState) {
+    private func updateState(_ id: String, _ state: PlaneChatMessageState) {
         if let i = messages.firstIndex(where: { $0.id == id }) { messages[i].state = state }
     }
 
     func wipeEverything() {
         lock()
-        peers = []; messages = []; queue = OutboundQueue()
+        peers = []; messages = []; queue = PlaneChatOutboundQueue()
         unreadPeerIDs = []; typingPeerIDs = []; openPeerID = nil
         typingExpiry.values.forEach { $0.cancel() }; typingExpiry = [:]
         gateRecord = nil; hasPrivateKey = false
         authFeedback = [:]
-        KeychainStore.delete(account: "gate-record")
+        PlaneChatKeychainStore.delete(account: "gate-record")
         UserDefaults.standard.removeObject(forKey: "planechat.name")
         // Back to first open: profile sheet again, Bluetooth off
         // until a new name is chosen.
-        profile = UserProfile(name: "",
-                              colorIndex: UserProfile.colorIndex(forSeed: deviceID),
+        profile = PlaneChatUserProfile(name: "",
+                              colorIndex: PlaneChatUserProfile.colorIndex(forSeed: deviceID),
                               privateMode: false)
         onboardingDone = false
         onboardingStep = .profile
@@ -926,7 +928,7 @@ final class AppModel: ObservableObject {
     }
 
     private func persist() {
-        var snapshot = StoreSnapshot()
+        var snapshot = PlaneChatStoreSnapshot()
         // Never persist the empty pre-onboarding placeholder, or the
         // next launch would think a profile was already chosen. A
         // chosen profile IS persisted during onboarding step 2 (with

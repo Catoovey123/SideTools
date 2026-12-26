@@ -1,6 +1,8 @@
-// Imported verbatim from PlaneChat (github.com/Catoovey123/PlaneChat),
+// Imported from PlaneChat (github.com/Catoovey123/PlaneChat),
 // MIT License, Copyright (c) 2026 Caspar. See LICENSE-PlaneChat.txt.
-// Only change: `import PlaneChatCore` removed (same module in Sidetools).
+// Changes for Sidetools: `import PlaneChatCore` removed (same module),
+// and types renamed with a PlaneChat prefix to avoid collisions in the
+// single Sidetools module (e.g. Peer -> PlaneChatPeer).
 import Foundation
 
 /// Pure presentation rules for the Messages-style list and thread:
@@ -9,7 +11,7 @@ import Foundation
 /// time in a conversation row, and emoji-only messages rendering
 /// large with no bubble. Kept in Core so the rules are unit-tested
 /// even though the SwiftUI layer cannot compile off a Mac.
-public enum MessagesPresentation {
+public enum PlaneChatMessagesPresentation {
     /// Separator before the first message, after an hour's gap, or
     /// when the day changes — the cadence Messages uses.
     public static func showsTimestamp(previous: Date?, current: Date,
@@ -21,8 +23,8 @@ public enum MessagesPresentation {
 
     /// Consecutive same-direction messages inside two minutes read
     /// as one group: 2pt apart, only the last carries the tail.
-    public static func sameGroup(previous: ChatMessage,
-                                 current: ChatMessage,
+    public static func sameGroup(previous: PlaneChatChatMessage,
+                                 current: PlaneChatChatMessage,
                                  calendar: Calendar = .current) -> Bool {
         previous.outgoing == current.outgoing
             && calendar.isDate(previous.date, inSameDayAs: current.date)

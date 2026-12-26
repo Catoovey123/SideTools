@@ -387,7 +387,7 @@ struct SidetoolsSecurityPrivacy: View {
                 if !pinMessage.isEmpty { Text(pinMessage).font(.caption) }
             }
             SidetoolsSection(title: "Emergency info card") {
-                EmergencyCard()
+                SidetoolsEmergencyCard()
             }
         }
         .onAppear { reload() }
@@ -448,7 +448,7 @@ struct SidetoolsSecurityPrivacy: View {
     }
 }
 
-struct EmergencyCard: View {
+struct SidetoolsEmergencyCard: View {
     @AppStorage("sidetools.emergency") private var text = ""
     var body: some View {
         TextEditor(text: $text).frame(minHeight: 80)

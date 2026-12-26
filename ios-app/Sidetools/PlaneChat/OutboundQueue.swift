@@ -1,11 +1,13 @@
-// Imported verbatim from PlaneChat (github.com/Catoovey123/PlaneChat),
+// Imported from PlaneChat (github.com/Catoovey123/PlaneChat),
 // MIT License, Copyright (c) 2026 Caspar. See LICENSE-PlaneChat.txt.
-// Only change: `import PlaneChatCore` removed (same module in Sidetools).
+// Changes for Sidetools: `import PlaneChatCore` removed (same module),
+// and types renamed with a PlaneChat prefix to avoid collisions in the
+// single Sidetools module (e.g. Peer -> PlaneChatPeer).
 import Foundation
 
 /// A chat envelope waiting for its peer / an ACK. Retries reuse the
 /// same wire messageId (protocol rule); end-to-end id is the chat id.
-public struct QueuedFrame: Codable, Equatable, Identifiable {
+public struct PlaneChatQueuedFrame: Codable, Equatable, Identifiable {
     public var id: String            // end-to-end chat id
     public var peerID: String
     public var wireMessageId: UInt32
@@ -24,20 +26,20 @@ public struct QueuedFrame: Codable, Equatable, Identifiable {
 /// Offline queue: stop-and-wait per peer, ~4s ACK timeout, ≤3 retries,
 /// 1-hour TTL (matching relay store-and-forward bounds), duplicate
 /// suppression for incoming end-to-end ids (remember ≥256).
-public struct OutboundQueue: Equatable {
-    public private(set) var items: [QueuedFrame]
+public struct PlaneChatOutboundQueue: Equatable {
+    public private(set) var items: [PlaneChatQueuedFrame]
     public private(set) var seenMessageIDs: Set<String>
-    public init(items: [QueuedFrame] = [], seenMessageIDs: [String] = []) {
+    public init(items: [PlaneChatQueuedFrame] = [], seenMessageIDs: [String] = []) {
         self.items = items
         self.seenMessageIDs = Set(seenMessageIDs)
     }
 
-    public mutating func enqueue(_ item: QueuedFrame) {
+    public mutating func enqueue(_ item: PlaneChatQueuedFrame) {
         items.removeAll { $0.id == item.id }
         items.append(item)
     }
 
-    public func due(for peerID: String, now: Date = Date()) -> [QueuedFrame] {
+    public func due(for peerID: String, now: Date = Date()) -> [PlaneChatQueuedFrame] {
         items.filter { $0.peerID == peerID && $0.nextAttemptAt <= now }
              .sorted { $0.enqueuedAt < $1.enqueuedAt }
     }
@@ -45,7 +47,7 @@ public struct OutboundQueue: Equatable {
     public mutating func markAttempt(id: String, now: Date = Date()) {
         guard let i = items.firstIndex(where: { $0.id == id }) else { return }
         items[i].attempts += 1
-        items[i].nextAttemptAt = now.addingTimeInterval(PlaneProtocol.ackTimeout)
+        items[i].nextAttemptAt = now.addingTimeInterval(PlaneChatProtocol.ackTimeout)
     }
 
     /// NACK / private-rejected: make it due again now (same messageId).
@@ -61,7 +63,7 @@ public struct OutboundQueue: Equatable {
         return item.id
     }
 
-    public func item(wireMessageId: UInt32) -> QueuedFrame? {
+    public func item(wireMessageId: UInt32) -> PlaneChatQueuedFrame? {
         items.first { $0.wireMessageId == wireMessageId }
     }
 
@@ -76,8 +78,8 @@ public struct OutboundQueue: Equatable {
     /// Drop expired / retry-exhausted items; returns ids to mark failed.
     public mutating func prune(now: Date = Date()) -> [String] {
         let dead = items.filter {
-            now.timeIntervalSince($0.enqueuedAt) > PlaneProtocol.queueTTL
-                || $0.attempts > PlaneProtocol.maxRetries
+            now.timeIntervalSince($0.enqueuedAt) > PlaneChatProtocol.queueTTL
+                || $0.attempts > PlaneChatProtocol.maxRetries
         }
         items.removeAll { item in dead.contains { $0.id == item.id } }
         return dead.map(\.id)

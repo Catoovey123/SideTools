@@ -1,6 +1,8 @@
-// Imported verbatim from PlaneChat (github.com/Catoovey123/PlaneChat),
+// Imported from PlaneChat (github.com/Catoovey123/PlaneChat),
 // MIT License, Copyright (c) 2026 Caspar. See LICENSE-PlaneChat.txt.
-// Only change: `import PlaneChatCore` removed (same module in Sidetools).
+// Changes for Sidetools: `import PlaneChatCore` removed (same module),
+// and types renamed with a PlaneChat prefix to avoid collisions in the
+// single Sidetools module (e.g. Peer -> PlaneChatPeer).
 import Foundation
 
 /// Photo/video AirDrop handoff (Apple platforms only).
@@ -15,12 +17,12 @@ import Foundation
 /// Neither path can confirm the other person received anything, and
 /// the in-chat placeholder says exactly that. It is a local note in
 /// this device's history only — it is not sent to the peer.
-public enum MediaHandoffMethod: String, Codable, Equatable {
+public enum PlaneChatMediaHandoffMethod: String, Codable, Equatable {
     case shortcut
     case shareSheet
 }
 
-public enum MediaHandoff {
+public enum PlaneChatMediaHandoff {
     /// Name of the user-created shortcut the button launches.
     public static let shortcutName = "PlaneChat AirDrop"
 
@@ -46,7 +48,7 @@ public enum MediaHandoff {
     /// Local placeholder shown in the thread after a handoff. Never
     /// claims delivery: AirDrop/Shortcuts give PlaneChat no receipt.
     public static func placeholderText(fileName: String,
-                                       via method: MediaHandoffMethod) -> String {
+                                       via method: PlaneChatMediaHandoffMethod) -> String {
         let name = fileName.isEmpty ? "" : " (\(fileName))"
         let kind = mediaKind(fileName: fileName)
         switch method {

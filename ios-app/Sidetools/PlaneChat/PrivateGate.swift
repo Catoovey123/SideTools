@@ -1,6 +1,8 @@
-// Imported verbatim from PlaneChat (github.com/Catoovey123/PlaneChat),
+// Imported from PlaneChat (github.com/Catoovey123/PlaneChat),
 // MIT License, Copyright (c) 2026 Caspar. See LICENSE-PlaneChat.txt.
-// Only change: `import PlaneChatCore` removed (same module in Sidetools).
+// Changes for Sidetools: `import PlaneChatCore` removed (same module),
+// and types renamed with a PlaneChat prefix to avoid collisions in the
+// single Sidetools module (e.g. Peer -> PlaneChatPeer).
 import Foundation
 import CryptoKit
 import CommonCrypto
@@ -26,7 +28,7 @@ import CommonCrypto
 /// it), identity is self-asserted, and chat text is plaintext on the
 /// radio unless BLE link encryption is negotiated. Never reuse an
 /// important password or PIN as this key.
-public enum PrivateKey {
+public enum PlaneChatPrivateKey {
     public static let iterations = 60_000
 
     /// ASCII-uppercase a key (a-z -> A-Z; everything else unchanged,
@@ -104,7 +106,7 @@ public enum PrivateKey {
 
     /// Proof a sender attaches: context "<target>:<sender>" for AUTH,
     /// "<target>:<sender>:<chatId>" per message in chat.auth.
-    public static func proof(key: String, target: PrivateInfo, targetPeerId: String,
+    public static func proof(key: String, target: PlaneChatPrivateInfo, targetPeerId: String,
                              senderPeerId: String, chatId: String? = nil) -> String {
         let context = chatId.map { "\(targetPeerId):\(senderPeerId):\($0)" }
             ?? "\(targetPeerId):\(senderPeerId)"
@@ -120,28 +122,28 @@ public enum PrivateKey {
 /// What we store (Keychain): verifier + the public salt/challenge we
 /// advertise. Rotation = new key, new salt, new challenge; old proofs
 /// stop working immediately.
-public struct GateRecord: Codable, Equatable {
+public struct PlaneChatGateRecord: Codable, Equatable {
     public var salt: String
     public var challenge: String
     public var verifier: String
-    public init(key: String, salt: String = PrivateKey.randomHex(),
-                challenge: String = PrivateKey.randomHex()) {
+    public init(key: String, salt: String = PlaneChatPrivateKey.randomHex(),
+                challenge: String = PlaneChatPrivateKey.randomHex()) {
         self.salt = salt
         self.challenge = challenge
-        self.verifier = PrivateKey.verifier(key: key, saltHex: salt)
+        self.verifier = PlaneChatPrivateKey.verifier(key: key, saltHex: salt)
     }
-    public var publicInfo: PrivateInfo {
-        PrivateInfo(required: true, salt: salt, challenge: challenge)
+    public var publicInfo: PlaneChatPrivateInfo {
+        PlaneChatPrivateInfo(required: true, salt: salt, challenge: challenge)
     }
     public func matches(key: String) -> Bool {
-        Self.constantTimeEqual(PrivateKey.verifier(key: key, saltHex: salt), verifier)
+        Self.constantTimeEqual(PlaneChatPrivateKey.verifier(key: key, saltHex: salt), verifier)
     }
     /// Verify a sender's proof against our verifier.
     public func verify(proof: String, targetPeerId: String, senderPeerId: String,
                        chatId: String? = nil) -> Bool {
         let context = chatId.map { "\(targetPeerId):\(senderPeerId):\($0)" }
             ?? "\(targetPeerId):\(senderPeerId)"
-        let expected = PrivateKey.proof(verifierHex: verifier, challengeHex: challenge,
+        let expected = PlaneChatPrivateKey.proof(verifierHex: verifier, challengeHex: challenge,
                                         context: context)
         return Self.constantTimeEqual(expected, proof.lowercased())
     }
@@ -156,7 +158,7 @@ public struct GateRecord: Codable, Equatable {
 
 /// Spec rate limit: 5 failures → 60s cooldown during which even correct
 /// proofs are rejected. Persisted by the app so relaunch doesn't reset it.
-public struct RateLimiter: Codable, Equatable {
+public struct PlaneChatRateLimiter: Codable, Equatable {
     public var failures: Int = 0
     public var lockedUntil: Date?
     public init() {}
@@ -174,18 +176,18 @@ public struct RateLimiter: Codable, Equatable {
 /// Share code, exact text a QR code encodes:
 /// PLANECHAT1:<peerId>:<10 letters/numbers, uppercase>
 /// (a legacy 5-digit key still parses, for old share codes).
-public enum ShareCode {
+public enum PlaneChatShareCode {
     public static func make(peerId: String, key: String) -> String {
-        "PLANECHAT1:\(peerId):\(PrivateKey.normalize(key))"
+        "PLANECHAT1:\(peerId):\(PlaneChatPrivateKey.normalize(key))"
     }
     public static func parse(_ text: String) -> (peerId: String, key: String)? {
         let parts = text.trimmingCharacters(in: .whitespacesAndNewlines)
             .split(separator: ":", omittingEmptySubsequences: false)
         guard parts.count == 3, parts[0] == "PLANECHAT1",
-              Peer.isValidPeerID(String(parts[1])),
-              PrivateKey.isAccepted(String(parts[2]))
+              PlaneChatPeer.isValidPeerID(String(parts[1])),
+              PlaneChatPrivateKey.isAccepted(String(parts[2]))
         else { return nil }
-        return (String(parts[1]), PrivateKey.normalize(String(parts[2])))
+        return (String(parts[1]), PlaneChatPrivateKey.normalize(String(parts[2])))
     }
 }
 

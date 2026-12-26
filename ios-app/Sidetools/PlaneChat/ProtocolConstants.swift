@@ -1,11 +1,13 @@
-// Imported verbatim from PlaneChat (github.com/Catoovey123/PlaneChat),
+// Imported from PlaneChat (github.com/Catoovey123/PlaneChat),
 // MIT License, Copyright (c) 2026 Caspar. See LICENSE-PlaneChat.txt.
-// Only change: `import PlaneChatCore` removed (same module in Sidetools).
+// Changes for Sidetools: `import PlaneChatCore` removed (same module),
+// and types renamed with a PlaneChat prefix to avoid collisions in the
+// single Sidetools module (e.g. Peer -> PlaneChatPeer).
 import Foundation
 
 /// PlaneChat Protocol v1 — mirrors docs/PROTOCOL.md byte-for-byte.
 /// If this file and the doc disagree, the doc + shared/test_vectors.json win.
-public enum PlaneProtocol {
+public enum PlaneChatProtocol {
     public static let version: UInt8 = 1
     public static let serviceUUID = "706C616E-6563-4841-5400-000000000001"
     public static let inboxUUID = "706C616E-6563-4841-5400-000000000002"

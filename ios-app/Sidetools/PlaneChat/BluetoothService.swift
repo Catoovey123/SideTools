@@ -1,6 +1,8 @@
-// Imported verbatim from PlaneChat (github.com/Catoovey123/PlaneChat),
+// Imported from PlaneChat (github.com/Catoovey123/PlaneChat),
 // MIT License, Copyright (c) 2026 Caspar. See LICENSE-PlaneChat.txt.
-// Only change: `import PlaneChatCore` removed (same module in Sidetools).
+// Changes for Sidetools: `import PlaneChatCore` removed (same module),
+// and types renamed with a PlaneChat prefix to avoid collisions in the
+// single Sidetools module (e.g. Peer -> PlaneChatPeer).
 import Foundation
 import CoreBluetooth
 
@@ -12,7 +14,7 @@ import CoreBluetooth
 ///   peer's inbox, subscribes to the peer's outbox.
 /// Background behaviour is whatever the OS allows — iOS restricts
 /// background advertising/scanning, so keep the app open on the plane.
-final class BluetoothService: NSObject {
+final class PlaneChatBluetoothService: NSObject {
     var onFrameData: ((Data) -> Void)?
     var onPeerSeen: ((_ rssi: Int) -> Void)?
     var onLinkChange: ((_ connected: Bool) -> Void)?
@@ -41,9 +43,9 @@ final class BluetoothService: NSObject {
     /// everything): delegate state callbacks must not scan/advertise
     /// a name the user has not chosen.
     private var enabled = false
-    private let serviceUUID = CBUUID(string: PlaneProtocol.serviceUUID)
-    private let inboxUUID = CBUUID(string: PlaneProtocol.inboxUUID)
-    private let outboxUUID = CBUUID(string: PlaneProtocol.outboxUUID)
+    private let serviceUUID = CBUUID(string: PlaneChatProtocol.serviceUUID)
+    private let inboxUUID = CBUUID(string: PlaneChatProtocol.inboxUUID)
+    private let outboxUUID = CBUUID(string: PlaneChatProtocol.outboxUUID)
 
     func start(displayName: String) {
         enabled = true
@@ -110,7 +112,7 @@ final class BluetoothService: NSObject {
     var receiveMaxFrame: Int {
         let lengths = links.values.filter { $0.state == .connected }
             .map { $0.maximumWriteValueLength(for: .withResponse) }
-        return max(PlaneProtocol.defaultMaxFrame, lengths.min() ?? 182)
+        return max(PlaneChatProtocol.defaultMaxFrame, lengths.min() ?? 182)
     }
 
     /// Send already-framed bytes over every live link. Returns true if at
@@ -138,7 +140,7 @@ final class BluetoothService: NSObject {
     }
 }
 
-extension BluetoothService {
+extension PlaneChatBluetoothService {
     /// Plain-words status for onboarding step 2, the Nearby pill and
     /// Settings. Denied permission and Bluetooth-off need different
     /// fixes, so they must not collapse into one "unavailable".
@@ -156,7 +158,7 @@ extension BluetoothService {
     }
 }
 
-extension BluetoothService: CBCentralManagerDelegate {
+extension PlaneChatBluetoothService: CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ manager: CBCentralManager) {
         onStateChange?(Self.statusText(for: manager.state))
         if manager.state == .poweredOn { scan() }
@@ -165,8 +167,8 @@ extension BluetoothService: CBCentralManagerDelegate {
                         advertisementData: [String: Any], rssi RSSI: NSNumber) {
         let localName = advertisementData[CBAdvertisementDataLocalNameKey]
             as? String
-        if localName == PlaneProtocol.relayDeviceName
-            || peripheral.name == PlaneProtocol.relayDeviceName {
+        if localName == PlaneChatProtocol.relayDeviceName
+            || peripheral.name == PlaneChatProtocol.relayDeviceName {
             relayPeripheralIDs.insert(peripheral.identifier)
             onRelayAdvertised?()
         }
@@ -196,7 +198,7 @@ extension BluetoothService: CBCentralManagerDelegate {
     }
 }
 
-extension BluetoothService: CBPeripheralDelegate {
+extension PlaneChatBluetoothService: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         for service in peripheral.services ?? [] where service.uuid == serviceUUID {
             peripheral.discoverCharacteristics([inboxUUID, outboxUUID], for: service)
@@ -216,7 +218,7 @@ extension BluetoothService: CBPeripheralDelegate {
     }
 }
 
-extension BluetoothService: CBPeripheralManagerDelegate {
+extension PlaneChatBluetoothService: CBPeripheralManagerDelegate {
     func peripheralManagerDidUpdateState(_ manager: CBPeripheralManager) {
         onStateChange?(Self.statusText(for: manager.state))
         if manager.state == .poweredOn { advertise() }

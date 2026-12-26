@@ -1,9 +1,11 @@
-// Imported verbatim from PlaneChat (github.com/Catoovey123/PlaneChat),
+// Imported from PlaneChat (github.com/Catoovey123/PlaneChat),
 // MIT License, Copyright (c) 2026 Caspar. See LICENSE-PlaneChat.txt.
-// Only change: `import PlaneChatCore` removed (same module in Sidetools).
+// Changes for Sidetools: `import PlaneChatCore` removed (same module),
+// and types renamed with a PlaneChat prefix to avoid collisions in the
+// single Sidetools module (e.g. Peer -> PlaneChatPeer).
 import Foundation
 
-public struct PrivateInfo: Codable, Equatable {
+public struct PlaneChatPrivateInfo: Codable, Equatable, Hashable {
     public var required: Bool
     public var salt: String       // 32 hex, public by design
     public var challenge: String  // 32 hex, public by design
@@ -14,10 +16,10 @@ public struct PrivateInfo: Codable, Equatable {
 
 /// The local user's chosen identity: display name, avatar colour and
 /// whether private mode (10-character key gate) is on. Persisted inside the
-/// encrypted StoreSnapshot; the key itself never is (Keychain verifier
+/// encrypted PlaneChatStoreSnapshot; the key itself never is (Keychain verifier
 /// only, see PrivateGate). Initials are derived from the name, never
 /// stored, so they can never disagree with it.
-public struct UserProfile: Codable, Equatable {
+public struct PlaneChatUserProfile: Codable, Equatable {
     public static let colorCount = 8
     public static let maxNameLength = 32
     public var name: String
@@ -52,13 +54,13 @@ public struct UserProfile: Codable, Equatable {
     }
 }
 
-public struct DirectoryEntry: Codable, Equatable {
+public struct PlaneChatDirectoryEntry: Codable, Equatable {
     public var peerId: String
     public var name: String
-    public var `private`: PrivateInfo?
+    public var `private`: PlaneChatPrivateInfo?
     /// Optional avatar palette index; absent from older senders.
     public var avatarColor: Int?
-    public init(peerId: String, name: String, `private`: PrivateInfo? = nil,
+    public init(peerId: String, name: String, `private`: PlaneChatPrivateInfo? = nil,
                 avatarColor: Int? = nil) {
         self.peerId = peerId; self.name = name; self.`private` = `private`
         self.avatarColor = avatarColor
@@ -66,7 +68,7 @@ public struct DirectoryEntry: Codable, Equatable {
 }
 
 /// hello / welcome envelope (kind distinguishes them).
-public struct HelloEnvelope: Codable, Equatable {
+public struct PlaneChatHelloEnvelope: Codable, Equatable {
     public var kind: String
     public var v: Int = 1
     public var peerId: String
@@ -74,14 +76,14 @@ public struct HelloEnvelope: Codable, Equatable {
     public var app: String
     public var maxFrame: Int
     public var caps: [String]
-    public var `private`: PrivateInfo?
-    public var directory: [DirectoryEntry]?
-    /// Optional avatar palette index (UserProfile.colorIndex); absent
+    public var `private`: PlaneChatPrivateInfo?
+    public var directory: [PlaneChatDirectoryEntry]?
+    /// Optional avatar palette index (PlaneChatUserProfile.colorIndex); absent
     /// from older senders, ignored by older receivers.
     public var avatarColor: Int?
     public init(kind: String, peerId: String, name: String, app: String,
-                maxFrame: Int, caps: [String], `private`: PrivateInfo? = nil,
-                directory: [DirectoryEntry]? = nil, avatarColor: Int? = nil) {
+                maxFrame: Int, caps: [String], `private`: PlaneChatPrivateInfo? = nil,
+                directory: [PlaneChatDirectoryEntry]? = nil, avatarColor: Int? = nil) {
         self.kind = kind; self.peerId = peerId; self.name = name; self.app = app
         self.maxFrame = maxFrame; self.caps = caps
         self.`private` = `private`; self.directory = directory
@@ -89,7 +91,7 @@ public struct HelloEnvelope: Codable, Equatable {
     }
 }
 
-public struct ChatFrom: Codable, Equatable {
+public struct PlaneChatChatFrom: Codable, Equatable {
     public var peerId: String
     public var name: String
     public var avatarColor: Int?
@@ -98,17 +100,17 @@ public struct ChatFrom: Codable, Equatable {
     }
 }
 
-public struct ChatEnvelope: Codable, Equatable {
+public struct PlaneChatChatEnvelope: Codable, Equatable {
     public var kind: String = "chat"
     public var v: Int = 1
     public var id: String
     public var text: String
     public var ts: Int64
-    public var from: ChatFrom?
+    public var from: PlaneChatChatFrom?
     public var to: String?
     public var hops: Int?
     public var auth: String?
-    public init(id: String, text: String, ts: Int64, from: ChatFrom? = nil,
+    public init(id: String, text: String, ts: Int64, from: PlaneChatChatFrom? = nil,
                 to: String? = nil, hops: Int? = nil, auth: String? = nil) {
         self.id = id; self.text = text; self.ts = ts
         self.from = from; self.to = to; self.hops = hops; self.auth = auth
@@ -119,15 +121,15 @@ public struct ChatEnvelope: Codable, Equatable {
 /// `auth` carries the same private-key proof as chat when the
 /// recipient is private, with chatId "typing:<30s window>" so a
 /// captured proof goes stale within a minute.
-public struct TypingEnvelope: Codable, Equatable {
+public struct PlaneChatTypingEnvelope: Codable, Equatable {
     public var kind: String = "typing"
     public var v: Int = 1
     public var ts: Int64
-    public var from: ChatFrom?
+    public var from: PlaneChatChatFrom?
     public var to: String?
     public var typing: Bool
     public var auth: String?
-    public init(ts: Int64, from: ChatFrom? = nil, to: String? = nil,
+    public init(ts: Int64, from: PlaneChatChatFrom? = nil, to: String? = nil,
                 typing: Bool, auth: String? = nil) {
         self.ts = ts; self.from = from; self.to = to
         self.typing = typing; self.auth = auth
@@ -139,7 +141,7 @@ public struct TypingEnvelope: Codable, Equatable {
     }
 }
 
-public struct AuthEnvelope: Codable, Equatable {
+public struct PlaneChatAuthEnvelope: Codable, Equatable {
     public var kind: String = "auth"
     public var v: Int = 1
     public var `for`: String
@@ -150,7 +152,7 @@ public struct AuthEnvelope: Codable, Equatable {
     }
 }
 
-public struct AuthResultEnvelope: Codable, Equatable {
+public struct PlaneChatAuthResultEnvelope: Codable, Equatable {
     public var kind: String = "auth-result"
     public var v: Int = 1
     public var ok: Bool
@@ -161,31 +163,31 @@ public struct AuthResultEnvelope: Codable, Equatable {
     }
 }
 
-public struct Peer: Codable, Identifiable, Equatable, Hashable {
+public struct PlaneChatPeer: Codable, Identifiable, Equatable, Hashable {
     public var id: String            // peerId, stable per device
     public var name: String
     public var platform: String
     public var rssi: Int?
     public var lastSeen: Date
     public var isConnected: Bool
-    public var privateInfo: PrivateInfo?
+    public var privateInfo: PlaneChatPrivateInfo?
     public var maxFrame: Int
     /// Avatar palette index the peer advertised; nil in stores written
     /// before profiles existed and for peers that never sent one.
     public var avatarColorIndex: Int?
     public init(id: String, name: String, platform: String, rssi: Int? = nil,
                 lastSeen: Date = Date(), isConnected: Bool = false,
-                privateInfo: PrivateInfo? = nil, maxFrame: Int = PlaneProtocol.defaultMaxFrame,
+                privateInfo: PlaneChatPrivateInfo? = nil, maxFrame: Int = PlaneChatProtocol.defaultMaxFrame,
                 avatarColorIndex: Int? = nil) {
         self.id = id; self.name = name; self.platform = platform; self.rssi = rssi
         self.lastSeen = lastSeen; self.isConnected = isConnected
         self.privateInfo = privateInfo; self.maxFrame = maxFrame
         self.avatarColorIndex = avatarColorIndex
     }
-    public var initials: String { UserProfile.initials(for: name) }
+    public var initials: String { PlaneChatUserProfile.initials(for: name) }
     public var resolvedAvatarColorIndex: Int {
-        avatarColorIndex.map(UserProfile.clampedColorIndex)
-            ?? UserProfile.colorIndex(forSeed: id)
+        avatarColorIndex.map(PlaneChatUserProfile.clampedColorIndex)
+            ?? PlaneChatUserProfile.colorIndex(forSeed: id)
     }
     /// Private peers need their key (10 letters/numbers, or a
     /// legacy 5-digit key) before you can message them; everyone
@@ -198,25 +200,25 @@ public struct Peer: Codable, Identifiable, Equatable, Hashable {
     }
 }
 
-public enum MessageState: String, Codable {
+public enum PlaneChatMessageState: String, Codable {
     case queued, sending, sent, delivered, failed, received
     /// Local note for a photo/video handed to AirDrop/Shortcut/share
     /// sheet. Not sent over Bluetooth; receipt is never confirmed.
     case handedOff
 }
 
-public struct ChatMessage: Codable, Identifiable, Equatable {
+public struct PlaneChatChatMessage: Codable, Identifiable, Equatable {
     public var id: String
     public var peerID: String
     public var text: String
     public var outgoing: Bool
     public var date: Date
-    public var state: MessageState
-    /// MediaHandoffMethod raw value for handedOff notes. Optional so
+    public var state: PlaneChatMessageState
+    /// PlaneChatMediaHandoffMethod raw value for handedOff notes. Optional so
     /// stores written before media handoff still decode (nil).
     public var handoff: String?
     public init(id: String = UUID().uuidString, peerID: String, text: String,
-                outgoing: Bool, date: Date = Date(), state: MessageState,
+                outgoing: Bool, date: Date = Date(), state: PlaneChatMessageState,
                 handoff: String? = nil) {
         self.id = id; self.peerID = peerID; self.text = text
         self.outgoing = outgoing; self.date = date; self.state = state
@@ -228,20 +230,20 @@ public struct ChatMessage: Codable, Identifiable, Equatable {
 /// key, step 2 asks for Bluetooth permission and connects, then the
 /// clean AirDrop-style Nearby is the whole main screen (profile,
 /// pairing and key controls live behind Settings from then on).
-public enum OnboardingStep: Equatable {
+public enum PlaneChatOnboardingStep: Equatable {
     case profile
     case bluetooth
     case done
 }
 
-public enum Onboarding {
+public enum PlaneChatOnboarding {
     /// `onboardingDone` is tri-state on purpose: nil = store written
     /// before onboarding existed (an existing profile/identity means
     /// never nag), false = onboarding started but not finished (so a
     /// kill between steps resumes at the Bluetooth step), true = done.
     public static func step(profileChosen: Bool,
                             onboardingDone: Bool?,
-                            hasLegacyIdentity: Bool) -> OnboardingStep {
+                            hasLegacyIdentity: Bool) -> PlaneChatOnboardingStep {
         switch onboardingDone {
         case .some(true):
             return .done
@@ -253,17 +255,17 @@ public enum Onboarding {
     }
 }
 
-/// Everything persisted on disk, sealed as one AES-GCM blob (EncryptedStore).
-public struct StoreSnapshot: Codable, Equatable {
+/// Everything persisted on disk, sealed as one AES-GCM blob (PlaneChatEncryptedStore).
+public struct PlaneChatStoreSnapshot: Codable, Equatable {
     /// Nil until the first-open profile sheet is saved (and in stores
     /// written before profiles existed).
-    public var profile: UserProfile?
+    public var profile: PlaneChatUserProfile?
     /// Nil in stores written before two-step onboarding; see
-    /// Onboarding.step for the tri-state meaning.
+    /// PlaneChatOnboarding.step for the tri-state meaning.
     public var onboardingDone: Bool?
-    public var peers: [Peer] = []
-    public var messages: [ChatMessage] = []
-    public var queue: [QueuedFrame] = []
+    public var peers: [PlaneChatPeer] = []
+    public var messages: [PlaneChatChatMessage] = []
+    public var queue: [PlaneChatQueuedFrame] = []
     public var seenMessageIDs: [String] = []
     /// Conversations with an unread incoming message (blue dot in
     /// the list). Optional so stores written before unread tracking

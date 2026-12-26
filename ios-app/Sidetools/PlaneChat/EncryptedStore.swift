@@ -1,6 +1,8 @@
-// Imported verbatim from PlaneChat (github.com/Catoovey123/PlaneChat),
+// Imported from PlaneChat (github.com/Catoovey123/PlaneChat),
 // MIT License, Copyright (c) 2026 Caspar. See LICENSE-PlaneChat.txt.
-// Only change: `import PlaneChatCore` removed (same module in Sidetools).
+// Changes for Sidetools: `import PlaneChatCore` removed (same module),
+// and types renamed with a PlaneChat prefix to avoid collisions in the
+// single Sidetools module (e.g. Peer -> PlaneChatPeer).
 import Foundation
 import CryptoKit
 
@@ -9,7 +11,7 @@ import CryptoKit
 /// kept in the Keychain by the app; it never leaves the device and is
 /// unrelated to the private key, so storage stays strong even
 /// though the gate key is short (and legacy keys shorter still).
-public final class EncryptedStore {
+public final class PlaneChatEncryptedStore {
     private let fileURL: URL
     private let key: SymmetricKey
 
@@ -18,18 +20,18 @@ public final class EncryptedStore {
         self.key = key
     }
 
-    public func load() throws -> StoreSnapshot {
-        guard FileManager.default.fileExists(atPath: fileURL.path) else { return StoreSnapshot() }
+    public func load() throws -> PlaneChatStoreSnapshot {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return PlaneChatStoreSnapshot() }
         let sealedData = try Data(contentsOf: fileURL)
         let box = try AES.GCM.SealedBox(combined: sealedData)
         let plain = try AES.GCM.open(box, using: key)
-        return try JSONDecoder().decode(StoreSnapshot.self, from: plain)
+        return try JSONDecoder().decode(PlaneChatStoreSnapshot.self, from: plain)
     }
 
-    public func save(_ snapshot: StoreSnapshot) throws {
+    public func save(_ snapshot: PlaneChatStoreSnapshot) throws {
         let plain = try JSONEncoder().encode(snapshot)
         let sealed = try AES.GCM.seal(plain, using: key)
-        guard let combined = sealed.combined else { throw WireError.tooLarge }
+        guard let combined = sealed.combined else { throw PlaneChatWireError.tooLarge }
         try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(),
                                                 withIntermediateDirectories: true)
         #if os(iOS)

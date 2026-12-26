@@ -1,6 +1,8 @@
-// Imported verbatim from PlaneChat (github.com/Catoovey123/PlaneChat),
+// Imported from PlaneChat (github.com/Catoovey123/PlaneChat),
 // MIT License, Copyright (c) 2026 Caspar. See LICENSE-PlaneChat.txt.
-// Changes: `import PlaneChatCore` removed (same module); RootView/SettingsView/Theme renamed PlaneChat* to avoid SideInstaller name collisions.
+// Changes for Sidetools: `import PlaneChatCore` removed (same module),
+// and types renamed with a PlaneChat prefix to avoid collisions in the
+// single Sidetools module (e.g. Peer -> PlaneChatPeer, Theme -> PlaneChatTheme).
 import SwiftUI
 import UniformTypeIdentifiers
 #if os(iOS)
@@ -94,8 +96,8 @@ func copyToPasteboard(_ text: String) {
 }
 
 /// Avatar palette: Apple system colours, indexed by
-/// UserProfile.colorIndex (0..<8) so the choice travels in hello.
-enum AvatarPalette {
+/// PlaneChatUserProfile.colorIndex (0..<8) so the choice travels in hello.
+enum PlaneChatAvatarPalette {
     static let gradients: [LinearGradient] = [
         gradient(0.0, 0.478, 1.0, 0.35, 0.34, 0.84),   // blue
         gradient(0.69, 0.32, 0.87, 0.35, 0.34, 0.84),  // purple
@@ -113,23 +115,23 @@ enum AvatarPalette {
                        startPoint: .topLeading, endPoint: .bottomTrailing)
     }
     static func gradient(for index: Int) -> LinearGradient {
-        gradients[UserProfile.clampedColorIndex(index)]
+        gradients[PlaneChatUserProfile.clampedColorIndex(index)]
     }
 }
 
 /// Initials avatar, Messages/AirDrop style. Private peers get a small
 /// lock badge; open peers get nothing — tap and message.
-struct AvatarView: View {
+struct PlaneChatAvatarView: View {
     var name: String
     var colorIndex: Int
     var size: CGFloat = 44
     var isPrivate: Bool = false
     var body: some View {
         Circle()
-            .fill(AvatarPalette.gradient(for: colorIndex))
+            .fill(PlaneChatAvatarPalette.gradient(for: colorIndex))
             .frame(width: size, height: size)
             .overlay(
-                Text(UserProfile.initials(for: name))
+                Text(PlaneChatUserProfile.initials(for: name))
                     .font(.system(size: size * 0.38, weight: .semibold))
                     .foregroundStyle(.white)
             )
@@ -149,7 +151,7 @@ struct AvatarView: View {
 
 /// Liquid Glass surface: ultra-thin material, bright hairline edge,
 /// soft shadow. Used for sheets, cards and the composer.
-struct GlassBackground: View {
+struct PlaneChatGlassBackground: View {
     var cornerRadius: CGFloat = 24
     var body: some View {
         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -178,7 +180,7 @@ struct GlassBackground: View {
 
 /// Staggered spring entrance for onboarding: fade + rise + settle,
 /// honouring Reduce Motion (plain fade, no travel).
-struct GlassEntrance: ViewModifier {
+struct PlaneChatGlassEntrance: ViewModifier {
     var delay: Double
     var appeared: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -194,18 +196,18 @@ struct GlassEntrance: ViewModifier {
 
 extension View {
     func glassEntrance(delay: Double, appeared: Bool) -> some View {
-        modifier(GlassEntrance(delay: delay, appeared: appeared))
+        modifier(PlaneChatGlassEntrance(delay: delay, appeared: appeared))
     }
 }
 
 struct PlaneChatRootView: View {
-    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var model: PlaneChatAppModel
     var body: some View {
         Group {
             if model.profile.privateMode && model.hasPrivateKey && !model.isUnlocked {
-                UnlockView()
+                PlaneChatUnlockView()
             } else {
-                MessagesRootView()
+                PlaneChatMessagesRootView()
             }
         }
         #if os(macOS)
@@ -221,7 +223,7 @@ struct PlaneChatRootView: View {
         // on the pure Messages conversation list.
         .sheet(isPresented: Binding(get: { model.needsOnboarding },
                                     set: { _ in })) {
-            OnboardingView(initialStep: model.onboardingStep)
+            PlaneChatOnboardingView(initialStep: model.onboardingStep)
         }
     }
 }
@@ -229,20 +231,20 @@ struct PlaneChatRootView: View {
 /// First-open onboarding, two steps in one Liquid Glass sheet.
 /// Resumes at the Bluetooth step if the app was killed after the
 /// profile was saved (model.onboardingStep).
-struct OnboardingView: View {
-    @EnvironmentObject var model: AppModel
-    @State private var step: OnboardingStep
-    init(initialStep: OnboardingStep) {
+struct PlaneChatOnboardingView: View {
+    @EnvironmentObject var model: PlaneChatAppModel
+    @State private var step: PlaneChatOnboardingStep
+    init(initialStep: PlaneChatOnboardingStep) {
         _step = State(initialValue: initialStep)
     }
     var body: some View {
         Group {
             if step == .bluetooth {
-                BluetoothOnboardingView()
+                PlaneChatBluetoothOnboardingView()
                     .transition(.move(edge: .trailing)
                         .combined(with: .opacity))
             } else {
-                ProfileEditorView(initial: model.profile,
+                PlaneChatProfileEditorView(initial: model.profile,
                                   isOnboarding: true,
                                   hasPrivateKey: model.hasPrivateKey) {
                     withAnimation(.spring(response: 0.5,
@@ -258,7 +260,7 @@ struct OnboardingView: View {
 }
 
 /// Step dots + "Step n of 2", Apple setup-screen style.
-struct OnboardingStepHeader: View {
+struct PlaneChatOnboardingStepHeader: View {
     var step: Int
     var body: some View {
         VStack(spacing: 8) {
@@ -279,13 +281,13 @@ struct OnboardingStepHeader: View {
     }
 }
 
-/// Onboarding step 2: pairing/Bluetooth permission/connect. There is
+/// PlaneChatOnboarding step 2: pairing/Bluetooth permission/connect. There is
 /// no pairing code to type — nearby PlaneChat devices find and
 /// connect to each other automatically over Bluetooth LE once
 /// permission is allowed. The private key (if chosen in
 /// step 1) is a separate message gate, not pairing.
-struct BluetoothOnboardingView: View {
-    @EnvironmentObject var model: AppModel
+struct PlaneChatBluetoothOnboardingView: View {
+    @EnvironmentObject var model: PlaneChatAppModel
     @State private var attempted = false
     @State private var appeared = false
     private var denied: Bool {
@@ -303,7 +305,7 @@ struct BluetoothOnboardingView: View {
                 .offset(x: -130, y: 280)
             ScrollView {
                 VStack(spacing: 22) {
-                    OnboardingStepHeader(step: 2)
+                    PlaneChatOnboardingStepHeader(step: 2)
                         .frame(height: PlaneChatTheme.tap)
                         .glassEntrance(delay: 0, appeared: appeared)
                     ZStack {
@@ -315,7 +317,7 @@ struct BluetoothOnboardingView: View {
                             .strokeBorder(Color.secondary.opacity(0.18),
                                           lineWidth: 1)
                             .frame(width: 104, height: 104)
-                        AvatarView(name: model.profile.name,
+                        PlaneChatAvatarView(name: model.profile.name,
                                    colorIndex: model.profile.colorIndex,
                                    size: 76,
                                    isPrivate: model.profile.privateMode)
@@ -353,7 +355,7 @@ struct BluetoothOnboardingView: View {
                     }
                     .padding(18)
                     .frame(maxWidth: 420, alignment: .leading)
-                    .background(GlassBackground(cornerRadius: 22))
+                    .background(PlaneChatGlassBackground(cornerRadius: 22))
                     .glassEntrance(delay: 0.18, appeared: appeared)
                     HStack(spacing: 7) {
                         Circle()
@@ -462,12 +464,12 @@ struct BluetoothOnboardingView: View {
 /// Username choosing / profile editing. Same sheet for onboarding
 /// step 1 and from Settings: name, avatar initials + colour, private
 /// mode with an optional 10-character key.
-struct ProfileEditorView: View {
-    @EnvironmentObject var model: AppModel
+struct PlaneChatProfileEditorView: View {
+    @EnvironmentObject var model: PlaneChatAppModel
     @Environment(\.dismiss) var dismiss
     var isOnboarding: Bool
     var hasPrivateKey: Bool
-    /// Onboarding only: called after saving step 1 so the sheet can
+    /// PlaneChatOnboarding only: called after saving step 1 so the sheet can
     /// advance to the Bluetooth step instead of dismissing.
     var onSaved: (() -> Void)?
     @State private var name: String
@@ -478,7 +480,7 @@ struct ProfileEditorView: View {
     @State private var appeared = false
     @FocusState private var nameFocused: Bool
 
-    init(initial: UserProfile, isOnboarding: Bool, hasPrivateKey: Bool,
+    init(initial: PlaneChatUserProfile, isOnboarding: Bool, hasPrivateKey: Bool,
          onSaved: (() -> Void)? = nil) {
         self.isOnboarding = isOnboarding
         self.hasPrivateKey = hasPrivateKey
@@ -489,8 +491,8 @@ struct ProfileEditorView: View {
     }
 
     private var canSave: Bool {
-        !UserProfile.normalizedName(name).isEmpty
-            && (!privateMode || PrivateKey.isValid(key)
+        !PlaneChatUserProfile.normalizedName(name).isEmpty
+            && (!privateMode || PlaneChatPrivateKey.isValid(key)
                 || (key.isEmpty && hasPrivateKey))
     }
 
@@ -526,7 +528,7 @@ struct ProfileEditorView: View {
                     }
                     .frame(height: PlaneChatTheme.tap)
 
-                    AvatarView(name: name, colorIndex: colorIndex, size: 92,
+                    PlaneChatAvatarView(name: name, colorIndex: colorIndex, size: 92,
                                isPrivate: privateMode)
                         .shadow(color: Color.black.opacity(0.18), radius: 16, y: 8)
                         .animation(.spring(response: 0.45, dampingFraction: 0.65),
@@ -536,7 +538,7 @@ struct ProfileEditorView: View {
                         .glassEntrance(delay: 0.04, appeared: appeared)
 
                     if isOnboarding {
-                        OnboardingStepHeader(step: 1)
+                        PlaneChatOnboardingStepHeader(step: 1)
                             .glassEntrance(delay: 0, appeared: appeared)
                     }
                     VStack(spacing: 6) {
@@ -563,10 +565,10 @@ struct ProfileEditorView: View {
                             #endif
                             .padding(.horizontal, 18)
                             .frame(minHeight: 54)
-                            .background(GlassBackground(cornerRadius: 18))
+                            .background(PlaneChatGlassBackground(cornerRadius: 18))
                             .onChange(of: name) { _, value in
-                                if value.count > UserProfile.maxNameLength {
-                                    name = String(value.prefix(UserProfile.maxNameLength))
+                                if value.count > PlaneChatUserProfile.maxNameLength {
+                                    name = String(value.prefix(PlaneChatUserProfile.maxNameLength))
                                 }
                                 error = nil
                             }
@@ -580,8 +582,8 @@ struct ProfileEditorView: View {
                             LazyVGrid(columns: Array(
                                 repeating: GridItem(.flexible(minimum: 36, maximum: 44),
                                                     spacing: 4),
-                                count: UserProfile.colorCount), spacing: 4) {
-                                ForEach(0..<UserProfile.colorCount, id: \.self) { index in
+                                count: PlaneChatUserProfile.colorCount), spacing: 4) {
+                                ForEach(0..<PlaneChatUserProfile.colorCount, id: \.self) { index in
                                     Button {
                                         withAnimation(.spring(response: 0.4,
                                                               dampingFraction: 0.65)) {
@@ -589,7 +591,7 @@ struct ProfileEditorView: View {
                                         }
                                     } label: {
                                         Circle()
-                                            .fill(AvatarPalette.gradient(for: index))
+                                            .fill(PlaneChatAvatarPalette.gradient(for: index))
                                             .frame(width: 34, height: 34)
                                             .overlay {
                                                 if index == colorIndex {
@@ -647,9 +649,9 @@ struct ProfileEditorView: View {
                                     #endif
                                     .padding(.horizontal, 18)
                                     .frame(minHeight: 52)
-                                    .background(GlassBackground(cornerRadius: 16))
+                                    .background(PlaneChatGlassBackground(cornerRadius: 16))
                                     .onChange(of: key) { _, value in
-                                        let cleaned = PrivateKey.normalize(
+                                        let cleaned = PlaneChatPrivateKey.normalize(
                                             String(value.filter {
                                                 $0.isASCII
                                                     && ($0.isLetter || $0.isNumber)
@@ -666,7 +668,7 @@ struct ProfileEditorView: View {
                             }
                         }
                         .padding(16)
-                        .background(GlassBackground(cornerRadius: 20))
+                        .background(PlaneChatGlassBackground(cornerRadius: 20))
                     }
                     .frame(maxWidth: 420)
                     .glassEntrance(delay: 0.16, appeared: appeared)
@@ -724,7 +726,7 @@ struct ProfileEditorView: View {
                 dismiss()
             }
         } else {
-            error = privateMode && !PrivateKey.isValid(key) && !hasPrivateKey
+            error = privateMode && !PlaneChatPrivateKey.isValid(key) && !hasPrivateKey
                 ? "Choose a key of exactly 10 letters/numbers (case doesn't matter), or turn private mode off."
                 : "Enter a name to continue."
         }
@@ -734,7 +736,7 @@ struct ProfileEditorView: View {
 /// Key entry for unlocking a private profile: a 10-character key
 /// (letters/numbers, case doesn't matter), or a legacy 5-digit key
 /// if the stored verifier predates the longer format.
-struct KeyEntryView: View {
+struct PlaneChatKeyEntryView: View {
     var title: String
     var subtitle: String
     var confirmTitle: String
@@ -749,7 +751,7 @@ struct KeyEntryView: View {
         ScrollView {
             VStack(spacing: 20) {
                 if let avatarName {
-                    AvatarView(name: avatarName, colorIndex: avatarColorIndex,
+                    PlaneChatAvatarView(name: avatarName, colorIndex: avatarColorIndex,
                                size: 76, isPrivate: true)
                         .shadow(color: Color.black.opacity(0.16), radius: 14, y: 6)
                 } else {
@@ -776,12 +778,12 @@ struct KeyEntryView: View {
                     #endif
                     .padding(.horizontal, 18)
                     .frame(maxWidth: 340, minHeight: 56)
-                    .background(GlassBackground(cornerRadius: 16))
+                    .background(PlaneChatGlassBackground(cornerRadius: 16))
                     .offset(x: shake ? -8 : 0)
                     .animation(.default.repeatCount(3, autoreverses: true).speed(6),
                                value: shake)
                     .onChange(of: entry) { _, value in
-                        let cleaned = PrivateKey.normalize(
+                        let cleaned = PlaneChatPrivateKey.normalize(
                             String(value.filter {
                                 $0.isASCII && ($0.isLetter || $0.isNumber)
                             }.prefix(10)))
@@ -796,10 +798,10 @@ struct KeyEntryView: View {
                     Text(confirmTitle).font(.headline).foregroundStyle(.white)
                         .frame(maxWidth: 320, minHeight: 52)
                         .background(PlaneChatTheme.blue, in: Capsule())
-                        .opacity(PrivateKey.isAccepted(entry) ? 1 : 0.4)
+                        .opacity(PlaneChatPrivateKey.isAccepted(entry) ? 1 : 0.4)
                 }
                 .buttonStyle(.plain)
-                .disabled(!PrivateKey.isAccepted(entry))
+                .disabled(!PlaneChatPrivateKey.isAccepted(entry))
             }
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 24)
@@ -810,7 +812,7 @@ struct KeyEntryView: View {
     }
 
     private func confirm() {
-        guard PrivateKey.isAccepted(entry) else { return }
+        guard PlaneChatPrivateKey.isAccepted(entry) else { return }
         if !onConfirm(entry) {
             error = "That key didn't work. Check it and try again."
             entry = ""
@@ -819,11 +821,11 @@ struct KeyEntryView: View {
     }
 }
 
-struct UnlockView: View {
-    @EnvironmentObject var model: AppModel
+struct PlaneChatUnlockView: View {
+    @EnvironmentObject var model: PlaneChatAppModel
     var body: some View {
         VStack(spacing: 0) {
-            KeyEntryView(
+            PlaneChatKeyEntryView(
                 title: model.profile.name.isEmpty ? "Welcome back"
                                                   : "Hi, \(model.profile.name)",
                 subtitle: model.lockWait > 0
@@ -849,8 +851,8 @@ struct UnlockView: View {
 /// (Settings) or the compose button's New Message picker, exactly
 /// where Messages puts its own extras. No radar, no tabs, no
 /// settings controls on the main screen.
-struct MessagesRootView: View {
-    @EnvironmentObject var model: AppModel
+struct PlaneChatMessagesRootView: View {
+    @EnvironmentObject var model: PlaneChatAppModel
     @State private var searchText = ""
     @State private var showSettings = false
     @State private var showNearby = false
@@ -863,19 +865,19 @@ struct MessagesRootView: View {
     /// Conversations only: peers you have actually exchanged
     /// messages with, newest first. Nearby-but-never-messaged
     /// people do not clutter the list; they are in New Message.
-    private var conversations: [(peer: Peer, last: ChatMessage)] {
+    private var conversations: [(peer: PlaneChatPeer, last: PlaneChatChatMessage)] {
         model.peers.compactMap { peer in
             model.lastMessage(for: peer.id).map { (peer, $0) }
         }
         .sorted { $0.last.date > $1.last.date }
         .filter {
-            MessagesPresentation.matches(
+            PlaneChatMessagesPresentation.matches(
                 query: searchText, name: $0.peer.name,
                 preview: previewText($0.last))
         }
     }
 
-    private func previewText(_ last: ChatMessage) -> String {
+    private func previewText(_ last: PlaneChatChatMessage) -> String {
         if last.state == .handedOff { return last.text }
         return (last.outgoing ? "You: " : "") + last.text
     }
@@ -889,7 +891,7 @@ struct MessagesRootView: View {
         } detail: {
             if let id = selectedPeerID,
                let peer = model.peers.first(where: { $0.id == id }) {
-                ChatView(peer: peer)
+                PlaneChatChatView(peer: peer)
             } else {
                 VStack(spacing: 8) {
                     Image(systemName: "bubble.left.and.bubble.right")
@@ -909,7 +911,7 @@ struct MessagesRootView: View {
                 .navigationDestination(for: String.self) { peerID in
                     if let peer = model.peers.first(
                         where: { $0.id == peerID }) {
-                        ChatView(peer: peer)
+                        PlaneChatChatView(peer: peer)
                     }
                 }
         }
@@ -1037,14 +1039,14 @@ struct MessagesRootView: View {
                     }
                     .keyboardShortcut(",", modifiers: .command)
                 } label: {
-                    AvatarView(name: model.profile.name,
+                    PlaneChatAvatarView(name: model.profile.name,
                                colorIndex: model.profile.colorIndex,
                                size: 32,
                                isPrivate: model.profile.privateMode)
                         .frame(width: PlaneChatTheme.tap, height: PlaneChatTheme.tap)
                         .contentShape(Rectangle())
                         .overlay(alignment: .topTrailing) {
-                            if let badge = MessagesPresentation
+                            if let badge = PlaneChatMessagesPresentation
                                 .unreadBadgeLabel(
                                     count: model.unreadPeerIDs.count) {
                                 Text(badge)
@@ -1082,7 +1084,7 @@ struct MessagesRootView: View {
         }
         .sheet(isPresented: $showNearby) {
             NavigationStack {
-                NearbyView()
+                PlaneChatNearbyView()
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Done") { showNearby = false }
@@ -1094,7 +1096,7 @@ struct MessagesRootView: View {
             #endif
         }
         .sheet(isPresented: $showNewMessage) {
-            NewMessageView()
+            PlaneChatNewMessageView()
             #if os(iOS)
                 .presentationDragIndicator(.visible)
             #endif
@@ -1102,12 +1104,12 @@ struct MessagesRootView: View {
     }
 
     @ViewBuilder
-    private func row(for peer: Peer, last: ChatMessage) -> some View {
+    private func row(for peer: PlaneChatPeer, last: PlaneChatChatMessage) -> some View {
         #if os(macOS)
         Button {
             selectedPeerID = peer.id
         } label: {
-            ConversationRow(peer: peer, last: last,
+            PlaneChatConversationRow(peer: peer, last: last,
                             unread: model.unreadPeerIDs.contains(peer.id),
                             preview: previewText(last))
         }
@@ -1117,7 +1119,7 @@ struct MessagesRootView: View {
         #else
         // Hidden link: our own chevron is the disclosure indicator,
         // so List must not draw a second one.
-        ConversationRow(peer: peer, last: last,
+        PlaneChatConversationRow(peer: peer, last: last,
                         unread: model.unreadPeerIDs.contains(peer.id),
                         preview: previewText(last))
             .background(
@@ -1129,9 +1131,9 @@ struct MessagesRootView: View {
 
 /// One conversation row, Messages metrics: unread dot, 50pt avatar,
 /// semibold name, two-line preview, time + chevron on the right.
-struct ConversationRow: View {
-    var peer: Peer
-    var last: ChatMessage
+struct PlaneChatConversationRow: View {
+    var peer: PlaneChatPeer
+    var last: PlaneChatChatMessage
     var unread: Bool
     var preview: String
     var body: some View {
@@ -1140,7 +1142,7 @@ struct ConversationRow: View {
                 .fill(unread ? PlaneChatTheme.blue : Color.clear)
                 .frame(width: 12, height: 12)
                 .padding(.top, 19)
-            AvatarView(name: peer.name,
+            PlaneChatAvatarView(name: peer.name,
                        colorIndex: peer.resolvedAvatarColorIndex,
                        size: 50, isPrivate: peer.isPrivate)
                 .padding(.top, 1)
@@ -1156,7 +1158,7 @@ struct ConversationRow: View {
             .layoutPriority(1)
             Spacer(minLength: 8)
             HStack(spacing: 6) {
-                Text(MessagesPresentation.listTimeLabel(for: last.date))
+                Text(PlaneChatMessagesPresentation.listTimeLabel(for: last.date))
                     .font(.subheadline).foregroundStyle(.secondary)
                     .lineLimit(1)
                 Image(systemName: "chevron.right")
@@ -1171,19 +1173,19 @@ struct ConversationRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
             "\(peer.name)\(unread ? ", unread" : ""), \(preview), "
-            + MessagesPresentation.listTimeLabel(for: last.date))
+            + PlaneChatMessagesPresentation.listTimeLabel(for: last.date))
     }
 }
 
 /// Compose: Messages' New Message sheet. "To:" filter on top,
 /// nearby people below, tap to open the thread. Discovery detail
 /// (radar, pairing) stays behind the avatar menu, not here.
-struct NewMessageView: View {
-    @EnvironmentObject var model: AppModel
+struct PlaneChatNewMessageView: View {
+    @EnvironmentObject var model: PlaneChatAppModel
     @Environment(\.dismiss) var dismiss
     @State private var query = ""
 
-    private var people: [Peer] {
+    private var people: [PlaneChatPeer] {
         model.peers
             .sorted {
                 if $0.isConnected != $1.isConnected {
@@ -1192,7 +1194,7 @@ struct NewMessageView: View {
                 return $0.lastSeen > $1.lastSeen
             }
             .filter {
-                MessagesPresentation.matches(query: query, name: $0.name,
+                PlaneChatMessagesPresentation.matches(query: query, name: $0.name,
                                              preview: "")
             }
     }
@@ -1235,7 +1237,7 @@ struct NewMessageView: View {
                         ForEach(people) { peer in
                             NavigationLink(value: peer.id) {
                                 HStack(spacing: 12) {
-                                    AvatarView(
+                                    PlaneChatAvatarView(
                                         name: peer.name,
                                         colorIndex: peer
                                             .resolvedAvatarColorIndex,
@@ -1249,7 +1251,7 @@ struct NewMessageView: View {
                                             .truncationMode(.tail)
                                         Text(peer.isPrivate
                                              ? "Private · code needed"
-                                             : MessagesPresentation
+                                             : PlaneChatMessagesPresentation
                                                  .presenceLabel(
                                                      isConnected: peer.isConnected,
                                                      lastSeen: peer.lastSeen))
@@ -1283,7 +1285,7 @@ struct NewMessageView: View {
             #endif
             .navigationDestination(for: String.self) { peerID in
                 if let peer = model.peers.first(where: { $0.id == peerID }) {
-                    ChatView(peer: peer)
+                    PlaneChatChatView(peer: peer)
                 }
             }
             .toolbar {
@@ -1304,10 +1306,10 @@ struct NewMessageView: View {
 /// people popping in as avatar circles. Open peers are
 /// tap-and-message; private peers carry a lock badge and ask for
 /// their code in the chat.
-struct NearbyView: View {
-    @EnvironmentObject var model: AppModel
+struct PlaneChatNearbyView: View {
+    @EnvironmentObject var model: PlaneChatAppModel
 
-    private var sortedPeers: [Peer] {
+    private var sortedPeers: [PlaneChatPeer] {
         model.peers.sorted {
             if $0.isConnected != $1.isConnected { return $0.isConnected }
             if ($0.rssi ?? -999) != ($1.rssi ?? -999) {
@@ -1317,12 +1319,12 @@ struct NearbyView: View {
         }
     }
     /// In range now, or seen in the last two minutes.
-    private var nearbyPeers: [Peer] {
+    private var nearbyPeers: [PlaneChatPeer] {
         sortedPeers.filter {
             $0.isConnected || $0.lastSeen > Date().addingTimeInterval(-120)
         }
     }
-    private var recentPeers: [Peer] {
+    private var recentPeers: [PlaneChatPeer] {
         let nearbyIDs = Set(nearbyPeers.map(\.id))
         return sortedPeers.filter { !nearbyIDs.contains($0.id) }
     }
@@ -1330,7 +1332,7 @@ struct NearbyView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 26) {
-                RadarCard()
+                PlaneChatRadarCard()
                 if nearbyPeers.isEmpty {
                     VStack(spacing: 6) {
                         Text("No one nearby yet")
@@ -1353,7 +1355,7 @@ struct NearbyView: View {
                                   spacing: 22) {
                             ForEach(nearbyPeers) { peer in
                                 NavigationLink(value: peer.id) {
-                                    NearbyPeerCell(peer: peer)
+                                    PlaneChatNearbyPeerCell(peer: peer)
                                 }
                                 .buttonStyle(.plain)
                                 .transition(.scale(scale: 0.35)
@@ -1372,7 +1374,7 @@ struct NearbyView: View {
                         VStack(spacing: 0) {
                             ForEach(recentPeers) { peer in
                                 NavigationLink(value: peer.id) {
-                                    RecentPeerRow(peer: peer)
+                                    PlaneChatRecentPeerRow(peer: peer)
                                 }
                                 .buttonStyle(.plain)
                                 if peer.id != recentPeers.last?.id {
@@ -1399,7 +1401,7 @@ struct NearbyView: View {
         #endif
         .navigationDestination(for: String.self) { peerID in
             if let peer = model.peers.first(where: { $0.id == peerID }) {
-                ChatView(peer: peer)
+                PlaneChatChatView(peer: peer)
             }
         }
     }
@@ -1408,8 +1410,8 @@ struct NearbyView: View {
 /// Searching radar: concentric rings, a slow sweep, a pulse from your
 /// avatar, and a glass status pill. Always on while Nearby is shown,
 /// so "still looking" is never in doubt.
-struct RadarCard: View {
-    @EnvironmentObject var model: AppModel
+struct PlaneChatRadarCard: View {
+    @EnvironmentObject var model: PlaneChatAppModel
     @State private var pulsing = false
     var body: some View {
         VStack(spacing: 10) {
@@ -1436,7 +1438,7 @@ struct RadarCard: View {
                                   lineWidth: 2)
                     .frame(width: 76, height: 76)
                     .scaleEffect(pulsing ? 2.1 : 0.85)
-                AvatarView(name: model.profile.name,
+                PlaneChatAvatarView(name: model.profile.name,
                            colorIndex: model.profile.colorIndex, size: 64,
                            isPrivate: model.profile.privateMode)
                     .overlay(Circle().strokeBorder(Color.white.opacity(0.7),
@@ -1467,7 +1469,7 @@ struct RadarCard: View {
         .padding(.vertical, 18)
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity)
-        .background(GlassBackground(cornerRadius: 28))
+        .background(PlaneChatGlassBackground(cornerRadius: 28))
         .onAppear {
             withAnimation(.easeOut(duration: 2.0)
                 .repeatForever(autoreverses: false)) {
@@ -1479,11 +1481,11 @@ struct RadarCard: View {
     }
 }
 
-struct NearbyPeerCell: View {
-    var peer: Peer
+struct PlaneChatNearbyPeerCell: View {
+    var peer: PlaneChatPeer
     var body: some View {
         VStack(spacing: 7) {
-            AvatarView(name: peer.name,
+            PlaneChatAvatarView(name: peer.name,
                        colorIndex: peer.resolvedAvatarColorIndex, size: 68,
                        isPrivate: peer.isPrivate)
                 .shadow(color: Color.black.opacity(0.14), radius: 10, y: 4)
@@ -1497,7 +1499,7 @@ struct NearbyPeerCell: View {
                         .font(.caption2)
                     Text("Private")
                 } else {
-                    SignalBars(rssi: peer.rssi)
+                    PlaneChatSignalBars(rssi: peer.rssi)
                     Text(signalLabel)
                 }
             }
@@ -1526,7 +1528,7 @@ struct NearbyPeerCell: View {
     }
 }
 
-struct SignalBars: View {
+struct PlaneChatSignalBars: View {
     var rssi: Int?
     var body: some View {
         HStack(alignment: .bottom, spacing: 1.5) {
@@ -1550,12 +1552,12 @@ struct SignalBars: View {
     }
 }
 
-struct RecentPeerRow: View {
-    @EnvironmentObject var model: AppModel
-    var peer: Peer
+struct PlaneChatRecentPeerRow: View {
+    @EnvironmentObject var model: PlaneChatAppModel
+    var peer: PlaneChatPeer
     var body: some View {
         HStack(spacing: 12) {
-            AvatarView(name: peer.name,
+            PlaneChatAvatarView(name: peer.name,
                        colorIndex: peer.resolvedAvatarColorIndex, size: 48,
                        isPrivate: peer.isPrivate)
             VStack(alignment: .leading, spacing: 2) {
@@ -1587,11 +1589,11 @@ struct RecentPeerRow: View {
     }
 }
 
-struct ChatView: View {
-    @EnvironmentObject var model: AppModel
-    var peer: Peer
+struct PlaneChatChatView: View {
+    @EnvironmentObject var model: PlaneChatAppModel
+    var peer: PlaneChatPeer
     @State private var draft = ""
-    @State private var pendingMedia: PendingMedia?
+    @State private var pendingMedia: PlaneChatPendingMedia?
     @State private var handoffError: String?
     @State private var showPeerDetails = false
     #if os(iOS)
@@ -1601,7 +1603,7 @@ struct ChatView: View {
     @State private var showFileImporter = false
     #endif
 
-    private var thread: [ChatMessage] { model.messages(for: peer.id) }
+    private var thread: [PlaneChatChatMessage] { model.messages(for: peer.id) }
     private var lastOutgoingID: String? {
         thread.last(where: { $0.outgoing })?.id
     }
@@ -1620,7 +1622,7 @@ struct ChatView: View {
                 LazyVStack(spacing: 0) {
                     if thread.isEmpty {
                         VStack(spacing: 10) {
-                            AvatarView(name: peer.name,
+                            PlaneChatAvatarView(name: peer.name,
                                        colorIndex: peer.resolvedAvatarColorIndex,
                                        size: 72, isPrivate: peer.isPrivate)
                             Text(peer.name).font(.title3.weight(.semibold))
@@ -1639,31 +1641,31 @@ struct ChatView: View {
                         let previous = index > 0 ? thread[index - 1] : nil
                         let next = index + 1 < thread.count
                             ? thread[index + 1] : nil
-                        if MessagesPresentation.showsTimestamp(
+                        if PlaneChatMessagesPresentation.showsTimestamp(
                             previous: previous?.date,
                             current: message.date) {
-                            Text(MessagesPresentation.timestampLabel(
+                            Text(PlaneChatMessagesPresentation.timestampLabel(
                                 for: message.date))
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
                                 .padding(.top, index == 0 ? 4 : 18)
                                 .padding(.bottom, 8)
                                 .accessibilityLabel(
-                                    MessagesPresentation.timestampLabel(
+                                    PlaneChatMessagesPresentation.timestampLabel(
                                         for: message.date))
                         }
-                        MessageBubble(
+                        PlaneChatMessageBubble(
                             message: message,
                             showState: message.id == lastOutgoingID,
                             isLastInGroup: next.map {
-                                !MessagesPresentation.sameGroup(
+                                !PlaneChatMessagesPresentation.sameGroup(
                                     previous: message, current: $0)
                             } ?? true,
                             onRetry: { model.retry(message: message,
                                                    peer: peer) })
                             .id(message.id)
                             .padding(.top, previous.map {
-                                MessagesPresentation.sameGroup(
+                                PlaneChatMessagesPresentation.sameGroup(
                                     previous: $0, current: message)
                                     ? 2 : 10
                             } ?? 0)
@@ -1674,7 +1676,7 @@ struct ChatView: View {
                                 .combined(with: .opacity))
                     }
                     if model.typingPeerIDs.contains(peer.id) {
-                        TypingBubble()
+                        PlaneChatTypingBubble()
                             .id("typing-indicator")
                             .padding(.top, 10)
                             .transition(.scale(scale: 0.8,
@@ -1690,10 +1692,14 @@ struct ChatView: View {
                 .animation(.spring(response: 0.4, dampingFraction: 0.8),
                            value: model.typingPeerIDs.contains(peer.id))
             }
-            .defaultScrollAnchor(.bottom)
             #if os(iOS)
             .scrollDismissesKeyboard(.interactively)
             #endif
+            .onAppear {
+                if let last = thread.last {
+                    proxy.scrollTo(last.id, anchor: .bottom)
+                }
+            }
             .onChange(of: thread.count) { _, _ in
                 if let last = thread.last {
                     withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
@@ -1713,7 +1719,7 @@ struct ChatView: View {
             if model.canMessage(peer) {
                 composer
             } else {
-                PrivateGateCard(peer: peer)
+                PlaneChatPrivateGateCard(peer: peer)
             }
         }
         // Pure Messages header: centred avatar over name + chevron,
@@ -1724,7 +1730,7 @@ struct ChatView: View {
             ToolbarItem(placement: .principal) {
                 Button { showPeerDetails = true } label: {
                     VStack(spacing: 1) {
-                        AvatarView(name: peer.name,
+                        PlaneChatAvatarView(name: peer.name,
                                    colorIndex: peer
                                        .resolvedAvatarColorIndex,
                                    size: 40, isPrivate: peer.isPrivate)
@@ -1746,7 +1752,7 @@ struct ChatView: View {
             }
         }
         .sheet(isPresented: $showPeerDetails) {
-            PeerDetailsView(peer: peer, statusLine: statusLine)
+            PlaneChatPeerDetailsView(peer: peer, statusLine: statusLine)
             #if os(iOS)
                 .presentationDetents([.medium])
                 .presentationDragIndicator(.visible)
@@ -1777,7 +1783,7 @@ struct ChatView: View {
                       allowsMultipleSelection: false) { loadImported($0) }
         #endif
         .sheet(item: $pendingMedia) { media in
-            MediaHandoffSheet(media: media,
+            PlaneChatMediaHandoffSheet(media: media,
                               onShareSheet: { share(media) },
                               onShortcut: { runShortcut(media) },
                               onCancel: { removeTemp(media) })
@@ -1893,7 +1899,7 @@ struct ChatView: View {
                                                         withIntermediateDirectories: true)
                 let url = dir.appendingPathComponent("\(kind).\(ext)")
                 try data.write(to: url)
-                pendingMedia = PendingMedia(url: url)
+                pendingMedia = PlaneChatPendingMedia(url: url)
             } catch {
                 handoffError = "Couldn't prepare that photo or video for AirDrop."
             }
@@ -1919,7 +1925,7 @@ struct ChatView: View {
                                                     withIntermediateDirectories: true)
             let url = dir.appendingPathComponent(source.lastPathComponent)
             try FileManager.default.copyItem(at: source, to: url)
-            pendingMedia = PendingMedia(url: url)
+            pendingMedia = PlaneChatPendingMedia(url: url)
         } catch {
             handoffError = "Couldn't prepare that photo or video for AirDrop."
         }
@@ -1929,8 +1935,8 @@ struct ChatView: View {
     /// Reliable path: the system share sheet gets the actual file.
     /// The placeholder is recorded only if AirDrop was the activity
     /// chosen/completed — and still never claims receipt.
-    private func share(_ media: PendingMedia) {
-        ShareSheetPresenter.present(url: media.url) { completed, wasAirDrop in
+    private func share(_ media: PlaneChatPendingMedia) {
+        PlaneChatShareSheetPresenter.present(url: media.url) { completed, wasAirDrop in
             if completed && wasAirDrop {
                 model.recordMediaHandoff(fileName: media.fileName,
                                          via: .shareSheet, to: peer)
@@ -1944,8 +1950,8 @@ struct ChatView: View {
     /// Shortcut path: launches "PlaneChat AirDrop" by URL. The file
     /// bytes cannot travel with the URL, so the shortcut asks for the
     /// file again; the placeholder notes the handoff, not a delivery.
-    private func runShortcut(_ media: PendingMedia) {
-        ShortcutRunner.run { opened in
+    private func runShortcut(_ media: PlaneChatPendingMedia) {
+        PlaneChatShortcutRunner.run { opened in
             if opened {
                 model.recordMediaHandoff(fileName: media.fileName,
                                          via: .shortcut, to: peer)
@@ -1956,7 +1962,7 @@ struct ChatView: View {
         }
     }
 
-    private func removeTemp(_ media: PendingMedia) {
+    private func removeTemp(_ media: PlaneChatPendingMedia) {
         #if os(iOS)
         // Safe once the activity/shortcut launch is done.
         try? FileManager.default.removeItem(
@@ -1972,9 +1978,9 @@ struct ChatView: View {
 
 /// Composer replacement for a private peer: enter their key,
 /// we prove it over Bluetooth (AUTH) and only unlock on their ok.
-struct PrivateGateCard: View {
-    @EnvironmentObject var model: AppModel
-    var peer: Peer
+struct PlaneChatPrivateGateCard: View {
+    @EnvironmentObject var model: PlaneChatAppModel
+    var peer: PlaneChatPeer
     @State private var code = ""
     private var checking: Bool { model.pendingAuthPeerID == peer.id }
     var body: some View {
@@ -2002,9 +2008,9 @@ struct PrivateGateCard: View {
                     #endif
                     .padding(.horizontal, 14)
                     .frame(minHeight: 50)
-                    .background(GlassBackground(cornerRadius: 16))
+                    .background(PlaneChatGlassBackground(cornerRadius: 16))
                     .onChange(of: code) { _, value in
-                        let cleaned = PrivateKey.normalize(
+                        let cleaned = PlaneChatPrivateKey.normalize(
                             String(value.filter {
                                 $0.isASCII
                                     && ($0.isLetter || $0.isNumber)
@@ -2023,10 +2029,10 @@ struct PrivateGateCard: View {
                     .foregroundStyle(.white)
                     .frame(minWidth: 96, minHeight: 50)
                     .background(PlaneChatTheme.blue, in: Capsule())
-                    .opacity(PrivateKey.isAccepted(code) && !checking ? 1 : 0.4)
+                    .opacity(PlaneChatPrivateKey.isAccepted(code) && !checking ? 1 : 0.4)
                 }
                 .buttonStyle(.plain)
-                .disabled(!PrivateKey.isAccepted(code) || checking)
+                .disabled(!PlaneChatPrivateKey.isAccepted(code) || checking)
             }
             if let feedback = model.authFeedback[peer.id] {
                 Text(feedback).font(.footnote).foregroundStyle(.red)
@@ -2037,7 +2043,7 @@ struct PrivateGateCard: View {
         .padding(16)
         .frame(maxWidth: PlaneChatTheme.column)
         .frame(maxWidth: .infinity)
-        .background(GlassBackground(cornerRadius: 24))
+        .background(PlaneChatGlassBackground(cornerRadius: 24))
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background(.ultraThinMaterial)
@@ -2050,17 +2056,17 @@ struct PrivateGateCard: View {
 /// Conversation details behind the thread header (Messages puts
 /// contact info there): status, signal, privacy, last seen.
 /// None of this sits on the main thread screen.
-struct PeerDetailsView: View {
-    @EnvironmentObject var model: AppModel
+struct PlaneChatPeerDetailsView: View {
+    @EnvironmentObject var model: PlaneChatAppModel
     @Environment(\.dismiss) var dismiss
-    var peer: Peer
+    var peer: PlaneChatPeer
     var statusLine: String
     var body: some View {
         NavigationStack {
             Form {
                 Section {
                     VStack(spacing: 8) {
-                        AvatarView(name: peer.name,
+                        PlaneChatAvatarView(name: peer.name,
                                    colorIndex: peer
                                        .resolvedAvatarColorIndex,
                                    size: 72, isPrivate: peer.isPrivate)
@@ -2079,7 +2085,7 @@ struct PeerDetailsView: View {
                         HStack {
                             Text("Signal")
                             Spacer()
-                            SignalBars(rssi: peer.rssi)
+                            PlaneChatSignalBars(rssi: peer.rssi)
                         }
                     }
                     LabeledContent("Last seen",
@@ -2127,7 +2133,7 @@ struct PeerDetailsView: View {
 
 /// Bubble outline with the little tail swoosh on the sender side,
 /// drawn only on the last bubble of a group (Messages behaviour).
-struct BubbleShape: Shape {
+struct PlaneChatBubbleShape: Shape {
     var outgoing: Bool
     var hasTail: Bool
     func path(in rect: CGRect) -> Path {
@@ -2156,7 +2162,7 @@ struct BubbleShape: Shape {
 }
 
 /// Three-dot typing bubble, grey, dots pulsing in sequence.
-struct TypingBubble: View {
+struct PlaneChatTypingBubble: View {
     var body: some View {
         HStack {
             TimelineView(.animation(minimumInterval: 1.0 / 30.0)) {
@@ -2177,7 +2183,7 @@ struct TypingBubble: View {
                 }
                 .padding(.horizontal, 14).padding(.vertical, 12)
                 .background(PlaneChatTheme.incomingBubble,
-                            in: BubbleShape(outgoing: false,
+                            in: PlaneChatBubbleShape(outgoing: false,
                                             hasTail: true))
             }
             Spacer(minLength: 70)
@@ -2191,8 +2197,8 @@ struct TypingBubble: View {
 /// tail on the last of a group, emoji-only large with no bubble,
 /// "Delivered" under your newest message, "Not Delivered" tap
 /// to retry. Long-press to copy.
-struct MessageBubble: View {
-    var message: ChatMessage
+struct PlaneChatMessageBubble: View {
+    var message: PlaneChatChatMessage
     var showState: Bool = true
     var isLastInGroup: Bool = true
     var onRetry: (() -> Void)?
@@ -2201,7 +2207,7 @@ struct MessageBubble: View {
             if message.outgoing { Spacer(minLength: 70) }
             VStack(alignment: message.outgoing ? .trailing : .leading,
                    spacing: 3) {
-                if let emojiCount = MessagesPresentation
+                if let emojiCount = PlaneChatMessagesPresentation
                     .emojiOnlyCount(message.text) {
                     Text(message.text)
                         .font(.system(size: emojiCount == 1 ? 64
@@ -2217,7 +2223,7 @@ struct MessageBubble: View {
                             message.outgoing
                                 ? AnyShapeStyle(PlaneChatTheme.blue)
                                 : AnyShapeStyle(PlaneChatTheme.incomingBubble),
-                            in: BubbleShape(outgoing: message.outgoing,
+                            in: PlaneChatBubbleShape(outgoing: message.outgoing,
                                             hasTail: isLastInGroup))
                         .foregroundStyle(message.outgoing
                                          ? .white : .primary)
@@ -2273,7 +2279,7 @@ struct MessageBubble: View {
     private func copyText(_ text: String) {
         copyToPasteboard(text)
     }
-    private func label(for state: MessageState) -> String {
+    private func label(for state: PlaneChatMessageState) -> String {
         switch state {
         case .queued: return "Queued — sends when they're in range"
         case .sending: return "Sending…"
@@ -2292,8 +2298,8 @@ struct MessageBubble: View {
 /// relay (the no-relay warning is web-only). Checklist + progress
 /// live only while the guide is open; nothing is persisted, so
 /// skipping never nags on a later launch.
-struct RelaySetupGuideView: View {
-    @EnvironmentObject var model: AppModel
+struct PlaneChatRelaySetupGuideView: View {
+    @EnvironmentObject var model: PlaneChatAppModel
     @Environment(\.dismiss) var dismiss
     @State private var device = "ESP32"
     @State private var checked: Set<String> = []
@@ -2476,7 +2482,7 @@ struct RelaySetupGuideView: View {
 }
 
 struct PlaneChatSettingsView: View {
-    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var model: PlaneChatAppModel
     @Environment(\.dismiss) var dismiss
     @State private var editingProfile = false
     @State private var showRelayGuide = false
@@ -2491,7 +2497,7 @@ struct PlaneChatSettingsView: View {
                 Section("Account") {
                     Button { editingProfile = true } label: {
                         HStack(spacing: 14) {
-                            AvatarView(name: model.profile.name,
+                            PlaneChatAvatarView(name: model.profile.name,
                                        colorIndex: model.profile.colorIndex,
                                        size: 56,
                                        isPrivate: model.profile.privateMode)
@@ -2518,7 +2524,7 @@ struct PlaneChatSettingsView: View {
                 }
                 Section("Pairing & Nearby") {
                     NavigationLink {
-                        NearbyView()
+                        PlaneChatNearbyView()
                     } label: {
                         Label("Nearby people",
                               systemImage: "antenna.radiowaves.left.and.right")
@@ -2609,11 +2615,11 @@ struct PlaneChatSettingsView: View {
                 }
             }
             .sheet(isPresented: $editingProfile) {
-                ProfileEditorView(initial: model.profile, isOnboarding: false,
+                PlaneChatProfileEditorView(initial: model.profile, isOnboarding: false,
                                   hasPrivateKey: model.hasPrivateKey)
             }
             .sheet(isPresented: $showRelayGuide) {
-                RelaySetupGuideView()
+                PlaneChatRelaySetupGuideView()
             }
             .confirmationDialog("Erase your profile, all chats, peers and the private code?",
                                 isPresented: $confirmWipe, titleVisibility: .visible) {
