@@ -21,6 +21,42 @@ jobs:
         run: |
           command -v xcodegen >/dev/null || brew install xcodegen
           rustup target add aarch64-apple-ios
+      - name: Generate app icons
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f AppIcon-1024.png ]]; then
+            iconset="ios-app/Assets.xcassets/AppIcon.appiconset"
+            logoset="ios-app/Assets.xcassets/AppLogo.imageset"
+            mkdir -p "$iconset" "$logoset"
+            for spec in \
+              "40:AppIcon-20@2x.png" \
+              "60:AppIcon-20@3x.png" \
+              "29:AppIcon-29.png" \
+              "58:AppIcon-29@2x.png" \
+              "87:AppIcon-29@3x.png" \
+              "80:AppIcon-40@2x.png" \
+              "120:AppIcon-40@3x.png" \
+              "120:AppIcon@2x.png" \
+              "180:AppIcon@3x.png" \
+              "20:AppIcon-20~ipad.png" \
+              "40:AppIcon-20@2x~ipad.png" \
+              "29:AppIcon-29~ipad.png" \
+              "58:AppIcon-29@2x~ipad.png" \
+              "40:AppIcon-40~ipad.png" \
+              "80:AppIcon-40@2x~ipad.png" \
+              "76:AppIcon~ipad.png" \
+              "152:AppIcon@2x~ipad.png" \
+              "167:AppIcon-83.5@2x~ipad.png" \
+              "120:AppIcon-60@2x~car.png" \
+              "180:AppIcon-60@3x~car.png" \
+              "1024:AppIcon~ios-marketing.png" \
+              "1024:AppIcon-Dark.png" \
+              "1024:AppIcon-Tinted.png"; do
+              sips -z "${spec%%:*}" "${spec%%:*}" AppIcon-1024.png --out "$iconset/${spec#*:}" >/dev/null
+            done
+            sips -z 512 512 AppIcon-1024.png --out "$logoset/AppLogo.png" >/dev/null
+          fi
       - name: Build unsigned IPA
         env: {BUNDLE_ID: com.caspar.sidetools, OUTPUT: build/SideTools.ipa}
         run: bash scripts/build-ipa.sh
