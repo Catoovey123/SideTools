@@ -132,7 +132,7 @@ final class PlaneChatAppModel: ObservableObject {
             profileChosen: savedProfile != nil,
             onboardingDone: savedOnboardingDone,
             hasLegacyIdentity: legacyName != nil || gateRecord != nil)
-        needsOnboarding = onboardingStep != .done
+        needsOnboarding = PlaneChatOnboarding.step(profileChosen: savedProfile != nil, onboardingDone: savedOnboardingDone, hasLegacyIdentity: legacyName != nil || gateRecord != nil) != .done
         // The Keychain gate record is the truth about private mode.
         if !needsOnboarding { profile.privateMode = gateRecord != nil }
         isUnlocked = gateRecord == nil
