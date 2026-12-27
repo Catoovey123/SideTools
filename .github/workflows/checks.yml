@@ -95,7 +95,7 @@ jobs:
     name: Simulator build and Swift tests
     # The code needs the iOS 27 SDK, which only the xcode-27 runner has for now
     # (as in release-sideinstaller.yml).
-    runs-on: xcode-27
+    runs-on: macos-latest
     timeout-minutes: 60
     env:
       XCODE_VERSION: "27.1"
