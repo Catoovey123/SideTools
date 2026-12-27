@@ -69,7 +69,7 @@ struct SidetoolsPlaneChatListener: View {
             }
             SidetoolsSection(title: "Overheard (\(listener.items.count))") {
                 if listener.items.isEmpty {
-                    Text("Nothing yet. Turn listening on near PlaneChat devices. Overheard messages are saved on this device.").foregroundStyle(.secondary)
+                    Text("Nothing yet. Turn listening on near PlaneChat devices. Overheard messages are saved on this device for 72 hours — turn Keep on to save one for good.").foregroundStyle(.secondary)
                 }
                 ForEach(listener.items) { item in
                     VStack(alignment: .leading, spacing: 4) {
@@ -88,8 +88,20 @@ struct SidetoolsPlaneChatListener: View {
                         }
                         HStack {
                             Text(item.kind).font(.caption2).foregroundStyle(.secondary)
+                            Toggle(isOn: Binding(get: { item.kept },
+                                                 set: { listener.setKept(item.id, $0) })) {
+                                Label("Keep", systemImage: item.kept ? "bookmark.fill" : "bookmark")
+                                    .font(.caption)
+                            }
+                            .toggleStyle(.switch)
+                            .controlSize(.mini)
+                            .fixedSize()
                             Spacer()
                             Button("Raw frame") { rawSelection = item }.font(.caption)
+                        }
+                        if item.kept {
+                            Text("Kept — won't be deleted after 72 hours")
+                                .font(.caption2).foregroundStyle(.secondary)
                         }
                     }
                     .padding(.vertical, 4)
@@ -128,6 +140,36 @@ struct PlaneChatOverheard: Identifiable, Codable {
     var authChatId: String?
     var keyVerified: Bool?
     var keyStatus: String?
+    /// Kept messages are exempt from the 72-hour pruning.
+    var kept: Bool = false
+}
+
+extension PlaneChatOverheard {
+    // Custom decoding so saves from before `kept` existed still load
+    // (missing key defaults to false). Memberwise init is preserved
+    // because this lives in an extension.
+    enum CodingKeys: String, CodingKey {
+        case id, sender, recipient, time, body, kind, rawHex
+        case authProof, authTargetPeerId, authSenderPeerId, authChatId
+        case keyVerified, keyStatus, kept
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        sender = try c.decode(String.self, forKey: .sender)
+        recipient = try c.decode(String.self, forKey: .recipient)
+        time = try c.decode(Date.self, forKey: .time)
+        body = try c.decode(String.self, forKey: .body)
+        kind = try c.decode(String.self, forKey: .kind)
+        rawHex = try c.decode(String.self, forKey: .rawHex)
+        authProof = try c.decodeIfPresent(String.self, forKey: .authProof)
+        authTargetPeerId = try c.decodeIfPresent(String.self, forKey: .authTargetPeerId)
+        authSenderPeerId = try c.decodeIfPresent(String.self, forKey: .authSenderPeerId)
+        authChatId = try c.decodeIfPresent(String.self, forKey: .authChatId)
+        keyVerified = try c.decodeIfPresent(Bool.self, forKey: .keyVerified)
+        keyStatus = try c.decodeIfPresent(String.self, forKey: .keyStatus)
+        kept = try c.decodeIfPresent(Bool.self, forKey: .kept) ?? false
+    }
 }
 
 final class PlaneChatListenerEngine: NSObject, ObservableObject,
@@ -147,13 +189,25 @@ final class PlaneChatListenerEngine: NSObject, ObservableObject,
             .appendingPathComponent("PlaneChatListener", isDirectory: true)
             .appendingPathComponent("overheard.json")
     }
+    /// Kept messages never expire; others are deleted after 72 hours.
+    /// Non-kept are also capped at the newest 500 so kept items are
+    /// never pushed out by volume.
+    private static func retained(_ items: [PlaneChatOverheard]) -> [PlaneChatOverheard] {
+        let cutoff = Date().addingTimeInterval(-72*3600)
+        var nonKept = 0
+        return items.filter { item in
+            if item.kept { return true }
+            guard item.time >= cutoff else { return false }
+            nonKept += 1
+            return nonKept <= 500
+        }
+    }
     private func saveItems() {
         guard let url = Self.savedItemsURL else { return }
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                                     withIntermediateDirectories: true)
-            let cutoff = Date().addingTimeInterval(-72*3600)
-            let data = try JSONEncoder().encode(Array(items.filter { $0.time >= cutoff }.prefix(500)))
+            let data = try JSONEncoder().encode(Self.retained(items))
             try data.write(to: url, options: .atomic)
         } catch { status = "Could not save overheard messages: \(error.localizedDescription)" }
     }
@@ -162,8 +216,7 @@ final class PlaneChatListenerEngine: NSObject, ObservableObject,
               let data = try? Data(contentsOf: url),
               let saved = try? JSONDecoder().decode([PlaneChatOverheard].self, from: data)
         else { return }
-        let cutoff = Date().addingTimeInterval(-72*3600)
-        items = Array(saved.filter { $0.time >= cutoff }.prefix(500))
+        items = Self.retained(saved)
         reevaluateKeyStatus()
     }
 
@@ -291,12 +344,17 @@ final class PlaneChatListenerEngine: NSObject, ObservableObject,
         peripherals.removeAll()
         peripheralManager?.stopAdvertising()
     }
+    func setKept(_ id: UUID, _ kept: Bool) {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        items[index].kept = kept
+        saveItems()
+    }
     func clear() {
         items.removeAll()
         if let url = Self.savedItemsURL { try? FileManager.default.removeItem(at: url) }
     }
     func exportText() -> String {
-        items.map { "[\($0.time)] \($0.sender) -> \($0.recipient) (\($0.kind)): \($0.body)\( $0.keyStatus.map { "\nkey: \($0)" } ?? "")\nraw: \($0.rawHex)" }
+        items.map { "[\($0.time)]\($0.kept ? " [kept]" : "") \($0.sender) -> \($0.recipient) (\($0.kind)): \($0.body)\( $0.keyStatus.map { "\nkey: \($0)" } ?? "")\nraw: \($0.rawHex)" }
             .joined(separator: "\n\n")
     }
 
@@ -427,7 +485,7 @@ final class PlaneChatListenerEngine: NSObject, ObservableObject,
                 authSenderPeerId: authSenderPeerId, authChatId: authChatId)
             self.evaluateKeyStatus(&item)
             self.items.insert(item, at: 0)
-            if self.items.count > 500 { self.items.removeLast(self.items.count - 500) }
+            self.items = Self.retained(self.items)
             self.saveItems()
         }
     }
