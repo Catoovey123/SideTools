@@ -5,7 +5,7 @@ struct SidetoolsExtraToolsView: View {
   Section("Quick tools") {
    TextField("Text", text:$text)
    LabeledContent("Characters", value:"\(text.count)")
-   LabeledContent("Words", value:"\(text.split(separator:\" \").count)")
+   LabeledContent("Words", value:String(text.split(separator:" ").count))
    Button("UPPERCASE"){text=text.uppercased()}
    Button("lowercase"){text=text.lowercased()}
    Button("Reverse"){text=String(text.reversed())}

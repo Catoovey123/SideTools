@@ -34,8 +34,8 @@ struct SidetoolsHubView: View {
                         }
                         .padding(12)
                         .frame(maxWidth: .infinity, minHeight: 132)
-                        .background(RoundedRectangle(cornerRadius: 18)
-                            .fill(Theme.card).overlay(RoundedRectangle(cornerRadius:18).stroke(Theme.hairline))
+                        .background(RoundedRectangle(cornerRadius: 18).fill(Theme.card))
+                        .overlay(RoundedRectangle(cornerRadius:18).stroke(Theme.hairline))
                     }
                     .buttonStyle(.plain)
                 }
