@@ -1,15 +1,23 @@
 import SwiftUI
 import CoreBluetooth
+import CommonCrypto
 
 /// PlaneChat Listener: overhear every PlaneChat frame nearby, even ones
 /// not addressed to you. BLE GATT is not broadcast, so this connects to
 /// every discovered PlaneChat device and subscribes to its outbox, and
 /// also advertises the PlaneChat service to catch inbox writes.
 /// Plaintext envelopes are decoded; anything not readable as plaintext
-/// JSON is shown as ciphertext/hex — no decryption is claimed.
+/// JSON is shown as ciphertext/hex. A known private key (exactly 6
+/// letters/numbers, case-sensitive, as in current PlaneChat) can be
+/// entered: PlaneChat's key is an auth proof, not message encryption
+/// (chat text is plaintext on the radio), so the key is used with the
+/// existing PBKDF2/proof crypto to verify overheard private messages
+/// and mark the ones that match. It is stored only in the Keychain
+/// (this device only) and can be cleared.
 struct SidetoolsPlaneChatListener: View {
     @StateObject private var listener = PlaneChatListenerEngine()
     @State private var rawSelection: PlaneChatOverheard?
+    @State private var keyEntry = ""
     var body: some View {
         SidetoolsPage(title: "PlaneChat Listener") {
             SidetoolsSection(title: "Listen") {
@@ -23,7 +31,35 @@ struct SidetoolsPlaneChatListener: View {
                         ShareLink(item: listener.exportText()) { Label("Export", systemImage: "square.and.arrow.up") }
                     }
                 }
-                Text("Shows all PlaneChat messages overheard nearby, even if not sent to you. Encrypted/private content is only readable if it's plaintext or you know the key — otherwise ciphertext is shown as-is.")
+                Text("Shows all PlaneChat messages overheard nearby, even if not sent to you. Private messages carry a proof made from the recipient's key — enter a key you know below and matching messages are marked verified.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            SidetoolsSection(title: "Known private key") {
+                if listener.hasKnownKey {
+                    HStack {
+                        Label("Key saved in Keychain", systemImage: "key.fill")
+                            .font(.callout)
+                        Spacer()
+                        Button("Clear key", role: .destructive) {
+                            listener.clearKnownKey()
+                            keyEntry = ""
+                        }.buttonStyle(.bordered)
+                    }
+                }
+                HStack {
+                    SecureField("6-character key (case sensitive)", text: $keyEntry)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                    Button(listener.hasKnownKey ? "Replace" : "Save key") {
+                        if listener.setKnownKey(keyEntry) { keyEntry = "" }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!PlaneChatListenerEngine.isValidKnownKey(keyEntry))
+                }
+                if let feedback = listener.keyFeedback {
+                    Text(feedback).font(.caption).foregroundStyle(.secondary)
+                }
+                Text("Exactly 6 letters/numbers, case sensitive. Stored only in this device's Keychain, never sent anywhere. Clear removes it from memory and Keychain.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             SidetoolsSection(title: "Overheard (\(listener.items.count))") {
@@ -40,6 +76,11 @@ struct SidetoolsPlaneChatListener: View {
                             Text(item.time, style: .time).font(.caption).foregroundStyle(.secondary)
                         }
                         Text(item.body).font(.callout)
+                        if let keyStatus = item.keyStatus {
+                            Label(keyStatus, systemImage: item.keyVerified == true ? "lock.open.fill" : "lock.fill")
+                                .font(.caption)
+                                .foregroundStyle(item.keyVerified == true ? Color.green : Color.secondary)
+                        }
                         HStack {
                             Text(item.kind).font(.caption2).foregroundStyle(.secondary)
                             Spacer()
@@ -73,6 +114,15 @@ struct PlaneChatOverheard: Identifiable {
     var body: String
     var kind: String
     var rawHex: String
+    /// Private-key proof carried by the envelope, if any, plus the
+    /// context it was made over — kept so entering/clearing a known
+    /// key (or a later hello) can re-check already-overheard items.
+    var authProof: String?
+    var authTargetPeerId: String?
+    var authSenderPeerId: String?
+    var authChatId: String?
+    var keyVerified: Bool?
+    var keyStatus: String?
 }
 
 final class PlaneChatListenerEngine: NSObject, ObservableObject,
@@ -80,6 +130,112 @@ final class PlaneChatListenerEngine: NSObject, ObservableObject,
     @Published var listening = false
     @Published var status = "Idle"
     @Published var items: [PlaneChatOverheard] = []
+    @Published var hasKnownKey = false
+    @Published var keyFeedback: String?
+
+    private var knownKey: String?
+    private var privateInfoByPeerId: [String: PlaneChatPrivateInfo] = [:]
+    private static let knownKeyAccount = "listener-known-private-key"
+
+    override init() {
+        super.init()
+        if let data = PlaneChatKeychainStore.load(account: Self.knownKeyAccount),
+           let saved = String(data: data, encoding: .utf8),
+           Self.isValidKnownKey(saved) {
+            knownKey = saved
+            hasKnownKey = true
+        }
+    }
+
+    /// Current PlaneChat key format: exactly 6 letters/numbers,
+    /// case-sensitive (never normalised).
+    static func isValidKnownKey(_ key: String) -> Bool {
+        key.count == 6 && key.allSatisfy { ch in
+            guard let value = ch.asciiValue else { return false }
+            return (48...57).contains(value) || (65...90).contains(value)
+                || (97...122).contains(value)
+        }
+    }
+
+    @discardableResult
+    func setKnownKey(_ key: String) -> Bool {
+        guard Self.isValidKnownKey(key) else {
+            keyFeedback = "Enter exactly 6 letters/numbers — case sensitive."
+            return false
+        }
+        knownKey = key
+        hasKnownKey = true
+        PlaneChatKeychainStore.save(Data(key.utf8), account: Self.knownKeyAccount)
+        reevaluateKeyStatus()
+        let matched = items.filter { $0.keyVerified == true }.count
+        keyFeedback = matched > 0
+            ? "Key saved. \(matched) overheard message(s) verified with it."
+            : "Key saved. Matching private messages will be marked verified."
+        return true
+    }
+
+    func clearKnownKey() {
+        knownKey = nil
+        hasKnownKey = false
+        PlaneChatKeychainStore.delete(account: Self.knownKeyAccount)
+        reevaluateKeyStatus()
+        keyFeedback = "Key cleared from memory and Keychain."
+    }
+
+    /// PBKDF2-HMAC-SHA256 exactly as PlaneChatPrivateKey.verifier,
+    /// but without its legacy uppercase normalisation — current
+    /// 6-character keys are case-sensitive.
+    private func verifierHex(key: String, saltHex: String) -> String {
+        let salt = Data(hex: saltHex)
+        var derived = Data(count: 32)
+        let password = Array(key.utf8)
+        _ = derived.withUnsafeMutableBytes { derivedBytes in
+            salt.withUnsafeBytes { saltBytes in
+                CCKeyDerivationPBKDF(
+                    CCPBKDFAlgorithm(kCCPBKDF2),
+                    password, password.count,
+                    saltBytes.baseAddress?.assumingMemoryBound(to: UInt8.self), salt.count,
+                    CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256),
+                    UInt32(PlaneChatPrivateKey.iterations),
+                    derivedBytes.baseAddress?.assumingMemoryBound(to: UInt8.self), 32)
+            }
+        }
+        return derived.hexString
+    }
+
+    private func evaluateKeyStatus(_ item: inout PlaneChatOverheard) {
+        guard let proof = item.authProof,
+              let target = item.authTargetPeerId,
+              let sender = item.authSenderPeerId else {
+            item.keyVerified = nil
+            item.keyStatus = nil
+            return
+        }
+        guard let info = privateInfoByPeerId[target], info.required else {
+            item.keyVerified = nil
+            item.keyStatus = "Private — waiting for recipient's hello to check key"
+            return
+        }
+        guard let key = knownKey else {
+            item.keyVerified = nil
+            item.keyStatus = "Private — enter their known key above to verify"
+            return
+        }
+        let context = item.authChatId.map { "\(target):\(sender):\($0)" }
+            ?? "\(target):\(sender)"
+        let expected = PlaneChatPrivateKey.proof(
+            verifierHex: verifierHex(key: key, saltHex: info.salt),
+            challengeHex: info.challenge, context: context)
+        let matches = expected == proof.lowercased()
+        item.keyVerified = matches
+        item.keyStatus = matches
+            ? "Verified with entered key"
+            : "Entered key doesn't match this message"
+    }
+
+    private func reevaluateKeyStatus() {
+        for index in items.indices { evaluateKeyStatus(&items[index]) }
+    }
 
     private var central: CBCentralManager?
     private var peripheralManager: CBPeripheralManager?
@@ -105,7 +261,7 @@ final class PlaneChatListenerEngine: NSObject, ObservableObject,
     }
     func clear() { items.removeAll() }
     func exportText() -> String {
-        items.map { "[\($0.time)] \($0.sender) -> \($0.recipient) (\($0.kind)): \($0.body)\nraw: \($0.rawHex)" }
+        items.map { "[\($0.time)] \($0.sender) -> \($0.recipient) (\($0.kind)): \($0.body)\( $0.keyStatus.map { "\nkey: \($0)" } ?? "")\nraw: \($0.rawHex)" }
             .joined(separator: "\n\n")
     }
 
@@ -185,11 +341,18 @@ final class PlaneChatListenerEngine: NSObject, ObservableObject,
             if let chat = try? decoder.decode(PlaneChatChatEnvelope.self, from: envelope) {
                 add(sender: chat.from?.name ?? chat.from?.peerId ?? via,
                     recipient: chat.to ?? "everyone",
-                    body: chat.text, kind: "chat", rawHex: rawHex)
+                    body: chat.text, kind: "chat", rawHex: rawHex,
+                    authProof: chat.auth, authTargetPeerId: chat.to,
+                    authSenderPeerId: chat.from?.peerId, authChatId: chat.id)
                 return
             }
         case .hello, .welcome:
             if let hello = try? decoder.decode(PlaneChatHelloEnvelope.self, from: envelope) {
+                if let info = hello.private { privateInfoByPeerId[hello.peerId] = info }
+                for entry in hello.directory ?? [] {
+                    if let info = entry.private { privateInfoByPeerId[entry.peerId] = info }
+                }
+                reevaluateKeyStatus()
                 add(sender: hello.name, recipient: "nearby",
                     body: "\(hello.kind) from \(hello.app)", kind: hello.kind, rawHex: rawHex)
                 return
@@ -197,7 +360,18 @@ final class PlaneChatListenerEngine: NSObject, ObservableObject,
         case .typing:
             if let typing = try? decoder.decode(PlaneChatTypingEnvelope.self, from: envelope) {
                 add(sender: typing.from?.name ?? via, recipient: typing.to ?? "?",
-                    body: typing.typing ? "typing…" : "stopped typing", kind: "typing", rawHex: rawHex)
+                    body: typing.typing ? "typing…" : "stopped typing", kind: "typing", rawHex: rawHex,
+                    authProof: typing.auth, authTargetPeerId: typing.to,
+                    authSenderPeerId: typing.from?.peerId,
+                    authChatId: PlaneChatTypingEnvelope.proofChatID(ts: typing.ts))
+                return
+            }
+        case .auth:
+            if let auth = try? decoder.decode(PlaneChatAuthEnvelope.self, from: envelope) {
+                add(sender: auth.from, recipient: auth.for,
+                    body: "Key proof (AUTH)", kind: "auth", rawHex: rawHex,
+                    authProof: auth.proof, authTargetPeerId: auth.for,
+                    authSenderPeerId: auth.from, authChatId: nil)
                 return
             }
         default: break
@@ -208,10 +382,16 @@ final class PlaneChatListenerEngine: NSObject, ObservableObject,
             body: text ?? "Ciphertext: \(envelope.map { String(format: "%02x", $0) }.joined())",
             kind: "\(type)", rawHex: rawHex)
     }
-    private func add(sender: String, recipient: String, body: String, kind: String, rawHex: String) {
+    private func add(sender: String, recipient: String, body: String, kind: String, rawHex: String,
+                     authProof: String? = nil, authTargetPeerId: String? = nil,
+                     authSenderPeerId: String? = nil, authChatId: String? = nil) {
         DispatchQueue.main.async {
-            self.items.insert(PlaneChatOverheard(sender: sender, recipient: recipient,
-                time: Date(), body: body, kind: kind, rawHex: rawHex), at: 0)
+            var item = PlaneChatOverheard(sender: sender, recipient: recipient,
+                time: Date(), body: body, kind: kind, rawHex: rawHex,
+                authProof: authProof, authTargetPeerId: authTargetPeerId,
+                authSenderPeerId: authSenderPeerId, authChatId: authChatId)
+            self.evaluateKeyStatus(&item)
+            self.items.insert(item, at: 0)
             if self.items.count > 500 { self.items.removeLast(self.items.count - 500) }
         }
     }
