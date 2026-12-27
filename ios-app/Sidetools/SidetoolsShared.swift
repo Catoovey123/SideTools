@@ -28,7 +28,7 @@ enum SidetoolsCatalog {
         .init(id: 10, title: "Security & Privacy", icon: "lock.shield.fill", summary: "Password vault, 2FA, clarity check, PIN master controls"),
         .init(id: 11, title: "Calculator & Maths", icon: "function", summary: "Every calculator and converter in one tool"),
         .init(id: 12, title: "Productivity, Time & Lists", icon: "checklist", summary: "Shopping/product lists linked to GitHub, timers, clocks"),
-        .init(id: 13, title: "Voice, Notes & Offline Messaging", icon: "mic.fill", summary: "Voice memos, notes, nearby offline chat (PlaneChat-style)"),
+        .init(id: 13, title: "Voice, Notes & Offline Messaging", icon: "mic.fill", summary: "Voice memos, notes, PlaneChat + Listener (overhear nearby)"),
         .init(id: 14, title: "Media & Creative", icon: "paintpalette.fill", summary: "Sketch, pixel art, meme, palettes, icon maker"),
         .init(id: 15, title: "Music & Audio", icon: "music.note", summary: "Piano, drum pad, metronome, tuner tones, chords"),
         .init(id: 16, title: "Language & Accessibility", icon: "character.bubble.fill", summary: "Phrasebook, Braille, sign alphabet, text to speech"),

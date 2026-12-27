@@ -340,6 +340,16 @@ struct SidetoolsVoiceNotes: View {
                         .padding(12)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Color.accentColor.opacity(0.15)))
                 }.buttonStyle(.plain)
+                NavigationLink {
+                    SidetoolsPlaneChatListener()
+                } label: {
+                    HStack { Label("PlaneChat Listener", systemImage: "ear.badge.waveform")
+                             Spacer(); Image(systemName: "chevron.right") }
+                        .padding(12)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Color.accentColor.opacity(0.15)))
+                }.buttonStyle(.plain)
+                Text("Overhear all PlaneChat messages nearby, even ones not sent to you.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }
     }
