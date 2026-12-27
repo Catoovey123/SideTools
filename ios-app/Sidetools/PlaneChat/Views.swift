@@ -858,16 +858,22 @@ struct PlaneChatMessagesRootView: View {
     @State private var showNearby = false
     @State private var showNewMessage = false
     @FocusState private var searchFocused: Bool
-    #if os(macOS)
     @State private var selectedPeerID: String?
-    #endif
 
     /// Conversations only: peers you have actually exchanged
     /// messages with, newest first. Nearby-but-never-messaged
     /// people do not clutter the list; they are in New Message.
-    private var conversations: [(peer: PlaneChatPeer, last: PlaneChatChatMessage)] {
-        model.peers.compactMap { peer in
-            model.lastMessage(for: peer.id).map { (peer, $0) }
+    struct ConversationItem: Identifiable {
+        let peer: PlaneChatPeer
+        let last: PlaneChatChatMessage
+        var id: String { peer.id }
+    }
+
+    private var conversations: [ConversationItem] {
+        model.peers.compactMap { peer -> ConversationItem? in
+            model.lastMessage(for: peer.id).map {
+                ConversationItem(peer: peer, last: $0)
+            }
         }
         .sorted { $0.last.date > $1.last.date }
         .filter {
@@ -920,44 +926,13 @@ struct PlaneChatMessagesRootView: View {
 
     private var list: some View {
         List {
-            ForEach(conversations, id: \.peer.id) { item in
-                row(for: item.peer, last: item.last)
-                    .listRowInsets(EdgeInsets(top: 2, leading: 16,
-                                              bottom: 2, trailing: 16))
-                    .listRowSeparatorTint(PlaneChatTheme.separator)
-                    #if os(iOS)
-                    .listRowSeparatorInsets(.init(top: 0, leading: 102,
-                                                  bottom: 0, trailing: 0))
-                    #endif
-                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                        Button(role: .destructive) {
-                            model.deleteConversation(peerID: item.peer.id)
-                        } label: {
-                            Label("Delete", systemImage: "trash")
-                        }
-                    }
-                    .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                        Button {
-                            model.toggleUnread(peerID: item.peer.id)
-                        } label: {
-                            Label(model.unreadPeerIDs.contains(item.peer.id)
-                                  ? "Read" : "Unread",
-                                  systemImage: model.unreadPeerIDs
-                                      .contains(item.peer.id)
-                                      ? "envelope.open" : "envelope.badge")
-                        }
-                        .tint(PlaneChatTheme.blue)
-                    }
-                    .contextMenu {
-                        Button(model.unreadPeerIDs.contains(item.peer.id)
-                               ? "Mark as Read" : "Mark as Unread") {
-                            model.toggleUnread(peerID: item.peer.id)
-                        }
-                        Button("Delete Conversation",
-                               role: .destructive) {
-                            model.deleteConversation(peerID: item.peer.id)
-                        }
-                    }
+            ForEach(conversations) { (item: ConversationItem) in
+                PlaneChatConversationListRow(
+                    peer: item.peer,
+                    last: item.last,
+                    preview: previewText(item.last),
+                    selectedPeerID: $selectedPeerID
+                )
             }
         }
         .listStyle(.plain)
@@ -1103,15 +1078,63 @@ struct PlaneChatMessagesRootView: View {
         }
     }
 
+}
+
+/// Extracted conversation list row (with swipe/context actions)
+/// so the ForEach in the root list does not time out type-checking.
+struct PlaneChatConversationListRow: View {
+    @EnvironmentObject var model: PlaneChatAppModel
+    let peer: PlaneChatPeer
+    let last: PlaneChatChatMessage
+    let preview: String
+    @Binding var selectedPeerID: String?
+
+    private var unread: Bool { model.unreadPeerIDs.contains(peer.id) }
+
+    var body: some View {
+        rowContent
+            .listRowInsets(EdgeInsets(top: 2, leading: 16,
+                                      bottom: 2, trailing: 16))
+            .listRowSeparatorTint(PlaneChatTheme.separator)
+            #if os(iOS)
+            .listRowSeparatorInsets(EdgeInsets(top: 0, leading: 102,
+                                               bottom: 0, trailing: 0))
+            #endif
+            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                Button(role: .destructive) {
+                    model.deleteConversation(peerID: peer.id)
+                } label: {
+                    Label("Delete", systemImage: "trash")
+                }
+            }
+            .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                Button {
+                    model.toggleUnread(peerID: peer.id)
+                } label: {
+                    Label(unread ? "Read" : "Unread",
+                          systemImage: unread
+                              ? "envelope.open" : "envelope.badge")
+                }
+                .tint(PlaneChatTheme.blue)
+            }
+            .contextMenu {
+                Button(unread ? "Mark as Read" : "Mark as Unread") {
+                    model.toggleUnread(peerID: peer.id)
+                }
+                Button("Delete Conversation", role: .destructive) {
+                    model.deleteConversation(peerID: peer.id)
+                }
+            }
+    }
+
     @ViewBuilder
-    private func row(for peer: PlaneChatPeer, last: PlaneChatChatMessage) -> some View {
+    private var rowContent: some View {
         #if os(macOS)
         Button {
             selectedPeerID = peer.id
         } label: {
             PlaneChatConversationRow(peer: peer, last: last,
-                            unread: model.unreadPeerIDs.contains(peer.id),
-                            preview: previewText(last))
+                                     unread: unread, preview: preview)
         }
         .buttonStyle(.plain)
         .listRowBackground(selectedPeerID == peer.id
@@ -1120,8 +1143,7 @@ struct PlaneChatMessagesRootView: View {
         // Hidden link: our own chevron is the disclosure indicator,
         // so List must not draw a second one.
         PlaneChatConversationRow(peer: peer, last: last,
-                        unread: model.unreadPeerIDs.contains(peer.id),
-                        preview: previewText(last))
+                                 unread: unread, preview: preview)
             .background(
                 NavigationLink(value: peer.id) { EmptyView() }
                     .opacity(0))
@@ -1520,9 +1542,9 @@ struct PlaneChatNearbyPeerCell: View {
         guard peer.isConnected else { return "Just seen" }
         guard let rssi = peer.rssi else { return "In range" }
         switch rssi {
-        case -50...: return "Very close"
-        case -65...: return "Nearby"
-        case -80...: return "In range"
+        case let value where value >= -50: return "Very close"
+        case let value where value >= -65: return "Nearby"
+        case let value where value >= -80: return "In range"
         default: return "Far"
         }
     }
@@ -1544,9 +1566,9 @@ struct PlaneChatSignalBars: View {
     private var filled: Int {
         guard let rssi else { return 2 }
         switch rssi {
-        case -50...: return 4
-        case -65...: return 3
-        case -80...: return 2
+        case let value where value >= -50: return 4
+        case let value where value >= -65: return 3
+        case let value where value >= -80: return 2
         default: return 1
         }
     }

@@ -328,7 +328,9 @@ struct SidetoolsDeviceHealth: View {
 // MARK: - 7. Sensors & Measurement
 
 final class SidetoolsMotion: ObservableObject {
-    @Published var pitch = 0.0, roll = 0.0, yaw = 0.0
+    @Published var pitch = 0.0
+    @Published var roll = 0.0
+    @Published var yaw = 0.0
     @Published var pressure: Double?
     @Published var altitude: Double?
     @Published var steps = 0
