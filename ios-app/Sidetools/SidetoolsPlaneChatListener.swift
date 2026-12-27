@@ -21,11 +21,16 @@ struct SidetoolsPlaneChatListener: View {
     var body: some View {
         SidetoolsPage(title: "PlaneChat Listener") {
             SidetoolsSection(title: "Listen") {
+                Toggle(isOn: Binding(get: { listener.listening },
+                                     set: { $0 ? listener.start() : listener.stop() })) {
+                    Label(listener.listening ? "Listening" : "Not listening",
+                          systemImage: listener.listening ? "antenna.radiowaves.left.and.right" : "antenna.radiowaves.left.and.right.slash")
+                        .font(.headline)
+                }
+                .toggleStyle(.switch)
+                .tint(.green)
                 Text(listener.status).font(.callout).foregroundStyle(.secondary)
                 HStack {
-                    Button(listener.listening ? "Stop" : "Start listening") {
-                        listener.listening ? listener.stop() : listener.start()
-                    }.buttonStyle(.borderedProminent)
                     Button("Clear") { listener.clear() }.buttonStyle(.bordered)
                     if !listener.items.isEmpty {
                         ShareLink(item: listener.exportText()) { Label("Export", systemImage: "square.and.arrow.up") }
@@ -64,7 +69,7 @@ struct SidetoolsPlaneChatListener: View {
             }
             SidetoolsSection(title: "Overheard (\(listener.items.count))") {
                 if listener.items.isEmpty {
-                    Text("Nothing yet. Start listening near PlaneChat devices.").foregroundStyle(.secondary)
+                    Text("Nothing yet. Turn listening on near PlaneChat devices. Overheard messages are saved on this device.").foregroundStyle(.secondary)
                 }
                 ForEach(listener.items) { item in
                     VStack(alignment: .leading, spacing: 4) {
@@ -106,8 +111,8 @@ struct SidetoolsPlaneChatListener: View {
     }
 }
 
-struct PlaneChatOverheard: Identifiable {
-    let id = UUID()
+struct PlaneChatOverheard: Identifiable, Codable {
+    var id = UUID()
     var sender: String
     var recipient: String
     var time: Date
@@ -137,6 +142,31 @@ final class PlaneChatListenerEngine: NSObject, ObservableObject,
     private var privateInfoByPeerId: [String: PlaneChatPrivateInfo] = [:]
     private static let knownKeyAccount = "listener-known-private-key"
 
+    private static var savedItemsURL: URL? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("PlaneChatListener", isDirectory: true)
+            .appendingPathComponent("overheard.json")
+    }
+    private func saveItems() {
+        guard let url = Self.savedItemsURL else { return }
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
+                                                    withIntermediateDirectories: true)
+            let cutoff = Date().addingTimeInterval(-72*3600)
+            let data = try JSONEncoder().encode(Array(items.filter { $0.time >= cutoff }.prefix(500)))
+            try data.write(to: url, options: .atomic)
+        } catch { status = "Could not save overheard messages: \(error.localizedDescription)" }
+    }
+    private func loadItems() {
+        guard let url = Self.savedItemsURL,
+              let data = try? Data(contentsOf: url),
+              let saved = try? JSONDecoder().decode([PlaneChatOverheard].self, from: data)
+        else { return }
+        let cutoff = Date().addingTimeInterval(-72*3600)
+        items = Array(saved.filter { $0.time >= cutoff }.prefix(500))
+        reevaluateKeyStatus()
+    }
+
     override init() {
         super.init()
         if let data = PlaneChatKeychainStore.load(account: Self.knownKeyAccount),
@@ -145,6 +175,7 @@ final class PlaneChatListenerEngine: NSObject, ObservableObject,
             knownKey = saved
             hasKnownKey = true
         }
+        loadItems()
     }
 
     /// Current PlaneChat key format: exactly 6 letters/numbers,
@@ -235,6 +266,7 @@ final class PlaneChatListenerEngine: NSObject, ObservableObject,
 
     private func reevaluateKeyStatus() {
         for index in items.indices { evaluateKeyStatus(&items[index]) }
+        saveItems()
     }
 
     private var central: CBCentralManager?
@@ -259,7 +291,10 @@ final class PlaneChatListenerEngine: NSObject, ObservableObject,
         peripherals.removeAll()
         peripheralManager?.stopAdvertising()
     }
-    func clear() { items.removeAll() }
+    func clear() {
+        items.removeAll()
+        if let url = Self.savedItemsURL { try? FileManager.default.removeItem(at: url) }
+    }
     func exportText() -> String {
         items.map { "[\($0.time)] \($0.sender) -> \($0.recipient) (\($0.kind)): \($0.body)\( $0.keyStatus.map { "\nkey: \($0)" } ?? "")\nraw: \($0.rawHex)" }
             .joined(separator: "\n\n")
@@ -393,6 +428,7 @@ final class PlaneChatListenerEngine: NSObject, ObservableObject,
             self.evaluateKeyStatus(&item)
             self.items.insert(item, at: 0)
             if self.items.count > 500 { self.items.removeLast(self.items.count - 500) }
+            self.saveItems()
         }
     }
 }
