@@ -939,7 +939,6 @@ struct PlaneChatMessagesRootView: View {
         .background(PlaneChatTheme.background)
         .scrollContentBackground(.hidden)
         .searchable(text: $searchText, prompt: "Search")
-        .searchFocused($searchFocused)
         // Cmd+N / Cmd+F on hidden background buttons so they work
         // even when the toolbar menu is closed.
         .background {
@@ -1096,10 +1095,6 @@ struct PlaneChatConversationListRow: View {
             .listRowInsets(EdgeInsets(top: 2, leading: 16,
                                       bottom: 2, trailing: 16))
             .listRowSeparatorTint(PlaneChatTheme.separator)
-            #if os(iOS)
-            .listRowSeparatorInsets(EdgeInsets(top: 0, leading: 102,
-                                               bottom: 0, trailing: 0))
-            #endif
             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                 Button(role: .destructive) {
                     model.deleteConversation(peerID: peer.id)
