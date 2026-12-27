@@ -59,7 +59,7 @@ final class PairingLiveActivity: PairingCodeSurface {
     func start() {
         guard Self.isAvailable else {
             // The popup in the app still shows the code.
-            Engine.shared.log("Live Activity: not started — Live Activities are off for SideInstaller in Settings.")
+            Engine.shared.log("Live Activity: not started — Live Activities are off for SideTools in Settings.")
             return
         }
         enqueue { [self] in
@@ -142,13 +142,13 @@ final class PairingLiveActivity: PairingCodeSurface {
         switch stage {
         case .waiting:
             title = L("Pair in Settings")
-            detail = L("Privacy & Security › Developer Mode › Pair with SideInstaller")
+            detail = L("Privacy & Security › Developer Mode › Pair with SideTools")
         case .code:
             title = L("Pairing code")
             detail = L("Type this into the prompt in Settings.")
         case .paired:
             title = L("Paired")
-            detail = L("Tap to return to SideInstaller.")
+            detail = L("Tap to return to SideTools.")
         }
         return ActivityContent(state: ContentState(stage: stage, title: title, detail: detail),
                                staleDate: nil)

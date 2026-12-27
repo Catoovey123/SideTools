@@ -324,7 +324,7 @@ struct SidetoolsShortcutsCustom: View {
     var body: some View {
         SidetoolsPage(title: "Shortcuts, Widgets & Customisation") {
             SidetoolsSection(title: "Shortcut runner") {
-                Text("SideInstaller's tools are already Shortcuts actions (install, location, apps, pairing). Run any of your shortcuts here:")
+                Text("SideTools's tools are already Shortcuts actions (install, location, apps, pairing). Run any of your shortcuts here:")
                     .font(.callout).foregroundStyle(.secondary)
                 TextField("Shortcut name", text: $shortcutName).textFieldStyle(.roundedBorder)
                 Button("Run shortcut") {

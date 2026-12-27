@@ -19,7 +19,7 @@ struct LoopbackTests {
         #expect(Loopback.App.wireGuard.name == "WireGuard")
     }
 
-    @Test("Loopback.conf is SideStore.conf's tunnel, to SideInstaller's server")
+    @Test("Loopback.conf is SideStore.conf's tunnel, to SideTools's server")
     func config() {
         let text = WireGuardServer.config
         #expect(text.contains("[Interface]"))

@@ -113,7 +113,7 @@ final class KeepAlive: NSObject {
                       self.audioRunning, !self.interrupted, !self.isPlaying else { return }
                 if self.restart(after: cause) { return }
             }
-            self?.log("Keep-alive: silent audio didn't restart after \(cause). It tries again when SideInstaller is opened.")
+            self?.log("Keep-alive: silent audio didn't restart after \(cause). It tries again when SideTools is opened.")
         }
     }
 
@@ -200,7 +200,7 @@ final class KeepAlive: NSObject {
         // the app comes back.
         observe(UIApplication.didBecomeActiveNotification) { me, _ in
             me.interrupted = false
-            me.resume(after: "SideInstaller was opened again")
+            me.resume(after: "SideTools was opened again")
         }
     }
 
@@ -277,9 +277,9 @@ final class KeepAlive: NSObject {
         case .authorizedAlways, .authorizedWhenInUse:
             startLocation()
         default:
-            log("Keep-alive: SideInstaller has no location access, so the debugger stays up on audio alone.")
+            log("Keep-alive: SideTools has no location access, so the debugger stays up on audio alone.")
         }
-        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "SideInstaller JIT") { [weak self] in
+        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "SideTools JIT") { [weak self] in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.log("Keep-alive: the debugger's background task ran out; audio and location go on.")

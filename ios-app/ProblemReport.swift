@@ -34,7 +34,7 @@ struct ProblemReport {
     let logLines: [String]
     let created = Date()
 
-    static let repository = "FrizzleM/SideInstaller"
+    static let repository = "Catoovey123/SideTools"
 
     /// Where SideInstaller stands now.
     @MainActor
@@ -42,7 +42,7 @@ struct ProblemReport {
         let source = engine.installSource
         let failed = Step.allCases.first { engine.stepStates[$0] == .failed }
         var details = [
-            Detail(label: "SideInstaller", value: appVersion),
+            Detail(label: "SideTools", value: appVersion),
             Detail(label: "iOS", value: osVersion),
             Detail(label: "Device", value: deviceModel),
             installing(engine),
@@ -186,7 +186,7 @@ struct ProblemReport {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd-HHmmss"
-        return "SideInstaller-report-\(formatter.string(from: created)).txt"
+        return "SideTools-report-\(formatter.string(from: created)).txt"
     }
 
     /// Everything, as the attached file has it.
@@ -208,7 +208,7 @@ struct ProblemReport {
         text += "\n## Activity log (\(logLines.count) lines, redacted)\n\n"
         text += logLines.joined(separator: "\n") + "\n"
         for crash in ownCrashes {
-            text += "\n## SideInstaller crash, reported by iOS \(crash.date.formatted(.iso8601)) (MetricKit)\n\n"
+            text += "\n## SideTools crash, reported by iOS \(crash.date.formatted(.iso8601)) (MetricKit)\n\n"
             text += "Version: \(crash.appVersion)\nWhat ended it: \(crash.summary)\n\n\(crash.json)\n"
         }
         for crash in deviceCrashes {
@@ -227,7 +227,7 @@ struct ProblemReport {
         let url = folder.appendingPathComponent(fileName)
         try text.write(to: url, atomically: true, encoding: .utf8)
         let older = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        for stale in older.filter({ $0.lastPathComponent.hasPrefix("SideInstaller-report-") })
+        for stale in older.filter({ $0.lastPathComponent.hasPrefix("SideTools-report-") })
             .sorted(by: { $0.lastPathComponent > $1.lastPathComponent })
             .dropFirst(Self.reportsKept) {
             try? fm.removeItem(at: stale)
@@ -246,7 +246,7 @@ struct ProblemReport {
     /// in LiveContainer's own, under the guest's data folder.
     static func reportsFolder(onMyIPhone: String) -> String {
         guard let home = getenv("LC_HOME_PATH").map({ String(cString: $0) }) else {
-            return "\(onMyIPhone) › SideInstaller › Reports"
+            return "\(onMyIPhone) › SideTools › Reports"
         }
         let documents = URL(fileURLWithPath: home).appendingPathComponent("Documents")
             .resolvingSymlinksInPath().path + "/"
@@ -401,7 +401,7 @@ struct ProblemReport {
                 : "the full log (\(logLines.count) lines) and \(crashes) crash log\(crashes == 1 ? "" : "s")"
             body += "The report file, `\(fileName)`, has all of it too: "
             body += "\(Self.reportsFolder(onMyIPhone: "Files › On My iPhone")).\n\n"
-            body += "📋 **SideInstaller copied \(copied). Paste below this line:**\n\n"
+            body += "📋 **SideTools copied \(copied). Paste below this line:**\n\n"
         }
         return body
     }
@@ -457,7 +457,7 @@ struct ProblemReport {
     }
 
     private static func ownCrashSection(_ crash: CrashDiagnostics.Crash) -> (title: String, text: String) {
-        let title = "SideInstaller crash (\(shortDate(crash.date)))"
+        let title = "SideTools crash (\(shortDate(crash.date)))"
         let text = "### \(title)\n\nVersion: \(crash.appVersion) · What ended it: \(crash.summary)\n\n"
             + collapsed("MetricKit diagnostic", fenced(crash.json, language: "json"))
         return (title, text)
@@ -657,7 +657,7 @@ final class CrashDiagnostics: NSObject, ObservableObject, MXMetricManagerSubscri
             guard !added.isEmpty else { return }
             added.forEach(Self.save)
             self.crashes = Self.prune(self.crashes + added)
-            Engine.shared.log("MetricKit: \(added.count) SideInstaller crash\(added.count == 1 ? "" : "es") saved for Report a problem: \(added.map(\.summary).joined(separator: "; ")).")
+            Engine.shared.log("MetricKit: \(added.count) SideTools crash\(added.count == 1 ? "" : "es") saved for Report a problem: \(added.map(\.summary).joined(separator: "; ")).")
         }
     }
 

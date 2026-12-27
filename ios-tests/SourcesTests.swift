@@ -67,7 +67,7 @@ struct SourcesTests {
         #expect(SourcesManager.sourceLink("not a link") == nil)
     }
 
-    @Test("Installed as SideInstaller signs it, an app is the source's, with updates and downgrades")
+    @Test("Installed as SideTools signs it, an app is the source's, with updates and downgrades")
     func installedVersions() throws {
         let app = try #require(try source("""
         {"name": "SideStore", "apps": [{"bundleIdentifier": "com.SideStore.SideStore", "name": "SideStore",
@@ -118,7 +118,7 @@ struct SourcesTests {
     func gitHubOwners() {
         func owner(_ link: String) -> String? { SourcesManager.gitHubOwner(of: URL(string: link)!) }
         #expect(owner("https://example.github.io/repo/source.json") == "example")
-        #expect(owner("https://raw.githubusercontent.com/FrizzleM/SideInstaller/main/frizzlem.json") == "FrizzleM")
+        #expect(owner("https://raw.githubusercontent.com/Catoovey123/SideTools/main/frizzlem.json") == "SideToolsM")
         #expect(owner("https://apps.sidestore.io") == "SideStore")
         #expect(owner("https://example.com/source.json") == nil)
     }

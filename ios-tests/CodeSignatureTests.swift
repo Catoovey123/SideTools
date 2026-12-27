@@ -59,7 +59,7 @@ private func machO(cms: Data) -> Data {
     return header + command + superBlob
 }
 
-@Suite("SideInstaller's own signing certificate")
+@Suite("SideTools's own signing certificate")
 struct CodeSignatureTests {
 
     @Test("The certificates come out of a thin Mach-O's code signature")

@@ -609,7 +609,7 @@ enum IPACustomizer {
     /// The new icon's files and the Info.plist keys that point at them. The
     /// icon name matches nothing in the asset catalog, so iOS takes the files.
     private static func writeIcon(_ icon: UIImage, into app: URL, info: inout [String: Any]) throws {
-        let base = "SideInstallerIcon"
+        let base = "SideToolsIcon"
         let files: [(name: String, side: CGFloat)] = [
             ("\(base)60x60@2x.png", 120), ("\(base)60x60@3x.png", 180),
             ("\(base)76x76@2x~ipad.png", 152), ("\(base)83.5x83.5@2x~ipad.png", 167),

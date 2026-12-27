@@ -9,13 +9,13 @@ final class UpdateChecker: ObservableObject {
 
     /// The newest published, non-prerelease release; its `tag_name` is e.g. "v1.5.3".
     static let latestReleaseAPIURL =
-        "https://api.github.com/repos/FrizzleM/SideInstaller/releases/latest"
+        "https://api.github.com/repos/Catoovey123/SideTools/releases/latest"
     /// The install page the banner offers first, which carries the OTA links.
-    static let installPageURL = "https://sideinstaller.net/"
+    static let installPageURL = "https://github.com/Catoovey123/SideTools/"
     /// The latest release's unsigned IPA, for the banner's other two ways:
     /// signed with the Apple ID's certificate, or installed in LiveContainer.
     static let releaseIPAURL =
-        "https://github.com/FrizzleM/SideInstaller/releases/latest/download/SideInstaller.ipa"
+        "https://github.com/Catoovey123/SideTools/releases/latest/download/SideTools.ipa"
 
     /// The newest version GitHub advertises, once fetched.
     @Published private(set) var latestVersion: String?
@@ -35,7 +35,7 @@ final class UpdateChecker: ObservableObject {
         guard let url = URL(string: Self.latestReleaseAPIURL) else { return }
         var req = URLRequest(url: url)
         req.cachePolicy = .reloadIgnoringLocalCacheData
-        req.setValue("SideInstaller", forHTTPHeaderField: "User-Agent")
+        req.setValue("SideTools", forHTTPHeaderField: "User-Agent")
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
 
         guard let (data, response) = try? await URLSession.shared.data(for: req),

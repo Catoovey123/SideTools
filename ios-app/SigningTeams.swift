@@ -27,13 +27,13 @@ struct DeveloperTeam: Codable, Hashable, Identifiable {
 
     var id: String { teamId }
 
-    /// "Frizzle (ABCDE12345)", or the ID alone for a team without a name.
+    /// "SideTools (ABCDE12345)", or the ID alone for a team without a name.
     var named: String {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         return name.isEmpty ? teamId : "\(name) (\(teamId))"
     }
 
-    /// "Paid · Frizzle (ABCDE12345)": the kind first, as siboot lists it, so a
+    /// "Paid · SideTools (ABCDE12345)": the kind first, as siboot lists it, so a
     /// line cut short still shows it. A team of unknown kind goes without one.
     var label: String {
         switch kind {
@@ -350,7 +350,7 @@ struct TeamSheet: View {
                 Text(team.label)
                     .font(.subheadline.weight(isSelected ? .medium : .regular))
                 if team.teamId == InstalledSigner.teamID {
-                    Text(L("Signed this copy of SideInstaller"))
+                    Text(L("Signed this copy of SideTools"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -371,7 +371,7 @@ struct TeamSheet: View {
         var text = L("A free team's apps last 7 days; a paid team's last a year.")
             + " " + L("An app installed with another team isn't replaced: signing it with this one installs a second copy.")
         if question.remembers {
-            text += " " + L("SideInstaller remembers the pick for this Apple ID. To pick again, open Settings › Account, swipe the Apple ID left and tap Team.")
+            text += " " + L("SideTools remembers the pick for this Apple ID. To pick again, open Settings › Account, swipe the Apple ID left and tap Team.")
         }
         return text
     }

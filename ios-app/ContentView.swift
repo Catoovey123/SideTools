@@ -168,7 +168,7 @@ struct ContentView: View {
     // MARK: Header
 
     private var header: some View {
-        BrandHeader(icon: "arrow.down.app", image: "AppLogo", title: "SideInstaller") {
+        BrandHeader(icon: "arrow.down.app", image: "AppLogo", title: "SideTools") {
             statusDot
                 .transition(.opacity)
                 .id(statusDotID)
@@ -198,7 +198,7 @@ struct ContentView: View {
 
     /// A quiet brand credit at the foot of the screen.
     private var footer: some View {
-        Text(L("an app by Frizzle"))
+        Text(L("20 mega-tools"))
             .font(.caption)
             .foregroundStyle(Theme.muted)
             .frame(maxWidth: .infinity)
@@ -218,7 +218,7 @@ struct ContentView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(L("Update available"))
                             .font(.subheadline.weight(.medium))
-                        Text(L("SideInstaller %@ is available — you're on %@.",
+                        Text(L("SideTools %@ is available — you're on %@.",
                                updateChecker.latestVersion ?? "", updateChecker.currentVersion))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
@@ -366,7 +366,7 @@ struct ContentView: View {
     /// install sets up just like its download: a LiveContainer + SideStore
     /// brought from elsewhere gets its pairing file where SideStore reads it.
     private func recognizedNote(_ build: InstallSource) -> some View {
-        Text(L("SideInstaller recognizes this as %@ and sets it up just like its own download.",
+        Text(L("SideTools recognizes this as %@ and sets it up just like its own download.",
                build.displayName))
             .font(.footnote)
             .foregroundStyle(.secondary)
@@ -586,7 +586,7 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(L("iOS %@ required", Engine.minimumTunnelOSText))
                         .font(.subheadline.weight(.medium))
-                    Text(L("This iPhone runs iOS %@, which SideInstaller can't install on. Update to iOS %@ or later in Settings › General › Software Update.",
+                    Text(L("This iPhone runs iOS %@, which SideTools can't install on. Update to iOS %@ or later in Settings › General › Software Update.",
                            engine.osVersionText, Engine.minimumTunnelOSText))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -652,7 +652,7 @@ struct ContentView: View {
             .buttonStyle(.plain, sound: .tap)
             .disabled(engine.isImportingPairing)
             Text(insideLiveContainer
-                 ? L("SideInstaller takes the pairing file LiveContainer's built-in SideStore has.")
+                 ? L("SideTools takes the pairing file LiveContainer's built-in SideStore has.")
                  : L("SideStore opens and sends back the pairing file it has."))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -1304,7 +1304,7 @@ struct InstallPopup: View {
             PopupCard(title: L("Sign with this certificate?"), systemImage: "checkmark.seal",
                       tint: Theme.accent, onClose: close) {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text(L("A link sent SideInstaller a signing certificate. Only use it if you asked for one: SideInstaller will sign apps with it from now on, in place of its own. It's used only if it's one of your Apple ID's certificates."))
+                    Text(L("A link sent SideTools a signing certificate. Only use it if you asked for one: SideTools will sign apps with it from now on, in place of its own. It's used only if it's one of your Apple ID's certificates."))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1331,7 +1331,7 @@ struct InstallPopup: View {
     }
 
     private var installLinkMessage: String {
-        let base = L("SideInstaller will download this .ipa, then sign it with your Apple ID and install it. Only go ahead if you trust where the link came from.")
+        let base = L("SideTools will download this .ipa, then sign it with your Apple ID and install it. Only go ahead if you trust where the link came from.")
         guard let current = engine.customIPAName else { return base }
         return base + " " + L("It replaces %@, the custom .ipa you have now.", current)
     }
@@ -1343,9 +1343,9 @@ struct InstallPopup: View {
         } else if Engine.runsInLiveContainer {
             // SideStore's reply can't get there, so it's the file read from
             // the built-in SideStore.
-            base = L("This is the pairing file LiveContainer's built-in SideStore has. SideInstaller will connect to this iPhone with it.")
+            base = L("This is the pairing file LiveContainer's built-in SideStore has. SideTools will connect to this iPhone with it.")
         } else {
-            base = L("SideStore sent back the pairing file it has. SideInstaller will connect to this iPhone with it.")
+            base = L("SideStore sent back the pairing file it has. SideTools will connect to this iPhone with it.")
         }
         if let current = engine.importedPairingName {
             return base + " " + L("It replaces %@.", current)
@@ -1368,7 +1368,7 @@ struct InstallPopup: View {
                          onClose: close) {
             VStack(alignment: .leading, spacing: 16) {
                 Text(sideStoreCertificate
-                     ? L("Apple won't issue a second signing certificate for this Apple ID. If SideStore made the one it has, SideInstaller can sign with that one too, and nothing is revoked. Revoking it lets the install continue as well — but it can't be undone.")
+                     ? L("Apple won't issue a second signing certificate for this Apple ID. If SideStore made the one it has, SideTools can sign with that one too, and nothing is revoked. Revoking it lets the install continue as well — but it can't be undone.")
                      : L("Apple won't issue a second signing certificate for this Apple ID. Revoking the one it already has lets the install continue — but it can't be undone."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -1431,7 +1431,7 @@ struct InstallPopup: View {
                  ? L("Apple reports a certificate on this Apple ID, but none came back in the list. It may be a request that's still pending — wait a few minutes and tap Install again.")
                  : L("Every app already signed with the certificate you pick will stop launching, on every device — including apps installed by AltStore, SideStore, or a computer. This can't be undone. The install retries straight afterwards.")
                     + (certManager.certs.contains(where: \.signedSideInstaller)
-                       ? " " + L("Revoking the certificate SideInstaller itself is signed with stops it from opening too, until it's installed again.")
+                       ? " " + L("Revoking the certificate SideTools itself is signed with stops it from opening too, until it's installed again.")
                        : ""))
         }
     }
@@ -1447,7 +1447,7 @@ struct InstallPopup: View {
         var label = cert.displayName
         if let machine = cert.machineLabel { label += " — \(machine)" }
         if cert.isExpired { label += L(" (expired)") }
-        if cert.signedSideInstaller { label += L(" (signed SideInstaller)") }
+        if cert.signedSideInstaller { label += L(" (signed SideTools)") }
         return label
     }
 }

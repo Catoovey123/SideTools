@@ -98,7 +98,7 @@ enum Loopback {
     }
 
     static var wireGuardTakenMessage: String {
-        L("WireGuard is on, but another app answers it (SideStore or siboot), so SideInstaller can't. Close that app: swipe it away in the App Switcher. Then try again.")
+        L("WireGuard is on, but another app answers it (SideStore or siboot), so SideTools can't. Close that app: swipe it away in the App Switcher. Then try again.")
     }
 }
 
@@ -218,7 +218,7 @@ struct LoopbackSetup: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(L("SideInstaller reaches this iPhone through a VPN that hands its connections back to it. LocalDevVPN did that, and it's gone from the App Store: use WireGuard."))
+            Text(L("SideTools reaches this iPhone through a VPN that hands its connections back to it. LocalDevVPN did that, and it's gone from the App Store: use WireGuard."))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -240,7 +240,7 @@ struct LoopbackSetup: View {
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                note(L("WireGuard works only while SideInstaller is open, and stops in Airplane Mode, so Mobile Data Mode can't use it."))
+                note(L("WireGuard works only while SideTools is open, and stops in Airplane Mode, so Mobile Data Mode can't use it."))
                 note(L("Still have LocalDevVPN? Connecting it works too."))
             }
         }

@@ -5,8 +5,8 @@ import Testing
 // What rust-core's team callback hands over (`team::choices`, whose test
 // `kinds_come_from_a_list_teams_answer` checks the same shape). Made up.
 private let listed = #"""
-[{"teamId":"ABCDE12345","name":"Frizzle","kind":"free"},
- {"teamId":"FGHIJ67890","name":"Frizzle","kind":"paid"},
+[{"teamId":"ABCDE12345","name":"SideTools","kind":"free"},
+ {"teamId":"FGHIJ67890","name":"SideTools","kind":"paid"},
  {"teamId":"PQRST13579","name":"","kind":"unknown"}]
 """#
 
@@ -25,15 +25,15 @@ struct DeveloperTeamTests {
     @Test("A label leads with the kind; a team of unknown kind goes without")
     func labels() throws {
         let teams = try #require(DeveloperTeam.list(json: listed))
-        #expect(teams[0].named == "Frizzle (ABCDE12345)")
-        #expect(teams[0].label.hasSuffix(" · Frizzle (ABCDE12345)"))
-        #expect(teams[1].label.hasSuffix(" · Frizzle (FGHIJ67890)"))
+        #expect(teams[0].named == "SideTools (ABCDE12345)")
+        #expect(teams[0].label.hasSuffix(" · SideTools (ABCDE12345)"))
+        #expect(teams[1].label.hasSuffix(" · SideTools (FGHIJ67890)"))
         #expect(teams[0].label != teams[1].label.replacingOccurrences(of: "FGHIJ67890", with: "ABCDE12345"))
         // No kind, and no name: the ID alone.
         #expect(teams[2].label == "PQRST13579")
     }
 
-    @Test("The question starts on the team that signed SideInstaller, else Apple's first")
+    @Test("The question starts on the team that signed SideTools, else Apple's first")
     func suggested() throws {
         let teams = try #require(DeveloperTeam.list(json: listed))
         // siboot installed it with the paid team.
@@ -55,7 +55,7 @@ struct DeveloperTeamTests {
     @Test("The signing team's ID comes back out of the sign-in's summary")
     func summary() {
         // As rust-core's `team::summary` writes it.
-        #expect(Engine.teamID(inSummary: "team: Frizzle (FGHIJ67890)") == "FGHIJ67890")
+        #expect(Engine.teamID(inSummary: "team: SideTools (FGHIJ67890)") == "FGHIJ67890")
         #expect(Engine.teamID(inSummary: "team: <unnamed> (FGHIJ67890)") == "FGHIJ67890")
     }
 }

@@ -587,7 +587,7 @@ struct ToolsView: View {
                                      sideBySideManager: sideBySideManager,
                                      sourcesManager: sourcesManager,
                                      jitManager: jitManager)
-                    Text(L("SideInstaller tools"))
+                    Text(L("SideTools tools"))
                         .font(.title3.weight(.semibold))
                         .frame(maxWidth: .infinity, alignment: .leading)
                     LazyVGrid(columns: Self.columns, spacing: 12) {

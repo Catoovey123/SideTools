@@ -38,7 +38,7 @@ enum Shortcuts {
     /// terms are accepted, as in the app.
     static func run<T>(_ action: String, _ work: () async throws -> T) async throws -> T {
         guard UserDefaults.standard.bool(forKey: SetupView.acceptedTermsKey) else {
-            throw ShortcutError(L("Open SideInstaller and accept its terms first."))
+            throw ShortcutError(L("Open SideTools and accept its terms first."))
         }
         let engine = Engine.shared
         engine.log("Shortcuts: \(action)")
@@ -91,7 +91,7 @@ enum Shortcuts {
         }
         guard !isInForeground else { return }
         try await intent.requestToContinueInForeground(
-            Shortcuts.dialog(L("LocalDevVPN isn't connected. Continue in SideInstaller to connect it.")))
+            Shortcuts.dialog(L("LocalDevVPN isn't connected. Continue in SideTools to connect it.")))
     }
 
     /// On mobile data alone a new tunnel needs Mobile Data Mode, which asks
@@ -102,7 +102,7 @@ enum Shortcuts {
         guard NetworkStatus.links().mobileDataOnly, !MobileDataMode.shared.mayHaveOpenTunnel,
               !isInForeground else { return }
         try await intent.requestToContinueInForeground(
-            Shortcuts.dialog(L("This iPhone is on mobile data. Continue in SideInstaller to use Mobile Data Mode.")))
+            Shortcuts.dialog(L("This iPhone is on mobile data. Continue in SideTools to use Mobile Data Mode.")))
     }
 
     // MARK: Apple sign-in
@@ -124,7 +124,7 @@ enum Shortcuts {
                 guard phase?.isAsking == true || question != nil, !isInForeground else { continue }
                 do {
                     try await intent.requestToContinueInForeground(
-                        Shortcuts.dialog(L("Apple is asking you to finish signing in. Continue in SideInstaller to answer it.")))
+                        Shortcuts.dialog(L("Apple is asking you to finish signing in. Continue in SideTools to answer it.")))
                 } catch {
                     if let phase = engine.twoFactor { engine.cancelTwoFactor(phase) }
                     if let question = engine.teamQuestion { engine.cancelTeamQuestion(question) }

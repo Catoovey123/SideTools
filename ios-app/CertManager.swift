@@ -290,10 +290,10 @@ final class CertManager: ObservableObject {
     /// (issue #95, see `LiveContainerCertificate`).
     @MainActor
     private func importFromLiveContainer(retryInstall: Bool) {
-        engine.log("Certificates: inside LiveContainer, SideStore can't send its certificate back, so SideInstaller reads the one LiveContainer holds.")
+        engine.log("Certificates: inside LiveContainer, SideStore can't send its certificate back, so SideTools reads the one LiveContainer holds.")
         let found = LiveContainerCertificate.find { engine.log($0) }
         guard !found.isEmpty else {
-            lastError = ErrorHelp.explained(L("Inside LiveContainer, SideStore can't send its certificate back to SideInstaller, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here."))
+            lastError = ErrorHelp.explained(L("Inside LiveContainer, SideStore can't send its certificate back to SideTools, and LiveContainer doesn't hold one yet. In LiveContainer's Settings, tap “Import Certificate From SideStore” (sign in to SideStore first if it has no certificate), then try again here."))
             engine.log("⛔️ Certificates: \(lastError ?? "")")
             return
         }
@@ -389,7 +389,7 @@ final class CertManager: ObservableObject {
             engine.log("Certificates: the certificate siboot left has no password or isn't a .p12; it is removed.")
             return
         }
-        engine.log("Certificates: siboot left the certificate it signed SideInstaller with; importing it (\(passwords.count) password(s) to try).")
+        engine.log("Certificates: siboot left the certificate it signed SideTools with; importing it (\(passwords.count) password(s) to try).")
         let candidates = passwords.map {
             ImportCandidate(certificate: LinkedCertificate(data: data, password: $0, fromSideStore: false),
                             source: "siboot's certificate")
@@ -404,7 +404,7 @@ final class CertManager: ObservableObject {
             case .wrongPassword:
                 // It can never open, so it goes, and the popup doesn't come back.
                 Self.removeHandedOverCertificate()
-                self?.lastError = L("The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install SideInstaller again with siboot to sign with the same certificate.")
+                self?.lastError = L("The certificate siboot left couldn't be opened with the password it left. Nothing was changed. Install SideTools again with siboot to sign with the same certificate.")
                 self?.engine.log("Certificates: no password siboot left opened its certificate; its file is removed.")
             case .failed:
                 break
@@ -456,7 +456,7 @@ final class CertManager: ObservableObject {
                 let name = result.certificate.machineLabel ?? result.certificate.displayName
                 engine.log(result.replacedKey
                     ? "Certificates: signing with \(name) (\(result.certificate.serialNumber)) from now on; nothing was revoked."
-                    : "Certificates: \(name) is the certificate SideInstaller signs with already.")
+                    : "Certificates: \(name) is the certificate SideTools signs with already.")
                 if let list = try? await onQueue({ try self.performList() }) {
                     certs = list
                     hasLoaded = true
@@ -466,8 +466,8 @@ final class CertManager: ObservableObject {
                     engine.runOneClick()
                 } else {
                     lastSuccess = result.replacedKey
-                        ? L("SideInstaller signs with “%@” from now on. Nothing was revoked, so the apps already signed with it keep working.", name)
-                        : L("SideInstaller already signs with “%@”.", name)
+                        ? L("SideTools signs with “%@” from now on. Nothing was revoked, so the apps already signed with it keep working.", name)
+                        : L("SideTools already signs with “%@”.", name)
                 }
                 onDone?(.imported)
             } catch {
@@ -657,7 +657,7 @@ final class CertManager: ObservableObject {
         var newSession: OpaquePointer?
         var summary: UnsafeMutablePointer<CChar>?
         var error: UnsafeMutablePointer<CChar>?
-        let rc = si_cert_signin(id, pw, ani, "SideInstaller", dir, team ?? "",
+        let rc = si_cert_signin(id, pw, ani, "SideTools", dir, team ?? "",
                                 appleSignInTwoFactorCallback, appleSignInTeamCallback, ticket.context,
                                 &newSession, &summary, &error)
         if rc == 0 {
@@ -718,7 +718,7 @@ final class CertManager: ObservableObject {
         error.map { si_string_free($0) }
         engine.log("Certificate export: \(msg)")
         if rc == Self.exportNotSigning {
-            throw EngineError.message(L("Only the certificate SideInstaller signs with can be exported: the private key of any other stays on the device that asked Apple for it."))
+            throw EngineError.message(L("Only the certificate SideTools signs with can be exported: the private key of any other stays on the device that asked Apple for it."))
         }
         throw EngineError.message(L("Couldn't export the certificate: %@", msg))
     }

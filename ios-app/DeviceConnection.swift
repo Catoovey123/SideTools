@@ -330,7 +330,7 @@ final class DeviceConnection {
     /// stores this iPhone's own record and falls back to its own lockdownd on
     /// 127.0.0.1. Never from iOS 26.4 on, where no lockdown record gets through
     /// (`Engine.canMintLockdownRecord`).
-    func connect(deviceIP: String, pairingFilePath: String, hostname: String = "SideInstaller",
+    func connect(deviceIP: String, pairingFilePath: String, hostname: String = "SideTools",
                  allowLockdownMinting: Bool = true) throws {
         // Mobile Data Mode keeps the tunnel open while it answers: a new one
         // would be refused on mobile data alone. Only this iPhone's own, never
@@ -1080,7 +1080,7 @@ final class DeviceConnection {
     /// prompt.
     func lockdownPairRecord(hostID: String,
                             systemBUID: String,
-                            hostName: String = "SideInstaller") throws -> LockdownPairRecord {
+                            hostName: String = "SideTools") throws -> LockdownPairRecord {
         guard let adapter, let handshake else { throw fail("not connected") }
 
         var client: OpaquePointer?
@@ -2162,7 +2162,7 @@ final class DeviceConnection {
     /// where the tunnel itself won't open without Developer Mode.
     func requestDeveloperModeOverLockdown(_ request: DeveloperModeRequest, deviceIP: String,
                                           pairingFilePath: String,
-                                          hostname: String = "SideInstaller") throws {
+                                          hostname: String = "SideTools") throws {
         let provider = try lockdownProvider(deviceIP: deviceIP,
                                             pairingFilePath: pairingFilePath,
                                             hostname: hostname)

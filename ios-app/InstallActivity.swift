@@ -226,7 +226,7 @@ final class InstallActivity {
         beginGrace()
         if paused {
             paused = false
-            Engine.shared.log("Back in SideInstaller — the install carries on.")
+            Engine.shared.log("Back in SideTools — the install carries on.")
         }
         // In front, the app's popups say what the run needs.
         if activityOnlyForNeeds { endActivity() }
@@ -249,12 +249,12 @@ final class InstallActivity {
         let progress = engine.overallProgress
         if paused {
             return State(stage: .paused, title: L("Paused"),
-                         detail: L("Open SideInstaller to finish the install."),
+                         detail: L("Open SideTools to finish the install."),
                          symbol: "pause.fill", progress: progress)
         }
         if let need = currentNeed() {
             return State(stage: .waiting, title: need.title, detail: need.detail,
-                         action: L("Tap to return to SideInstaller."), symbol: need.symbol,
+                         action: L("Tap to return to SideTools."), symbol: need.symbol,
                          progress: progress)
         }
         // Between two steps, the next one.
@@ -284,7 +284,7 @@ final class InstallActivity {
         }
         if engine.teamQuestion != nil {
             return (L("Which Team?"),
-                    L("Your Apple Account is on more than one developer team. Open SideInstaller and pick the one that signs."),
+                    L("Your Apple Account is on more than one developer team. Open SideTools and pick the one that signs."),
                     "person.2.fill")
         }
         if let cost = engine.appIDCost {
@@ -305,13 +305,13 @@ final class InstallActivity {
 
     private func installedState() -> State {
         State(stage: .installed, title: L("Installed"),
-              detail: L("Tap to return to SideInstaller."), symbol: "checkmark", progress: 1)
+              detail: L("Tap to return to SideTools."), symbol: "checkmark", progress: 1)
     }
 
     private func stoppedState() -> State {
         let engine = Engine.shared
         return State(stage: .stopped, title: L("Install stopped"),
-                     detail: engine.lastError ?? "", action: L("Tap to return to SideInstaller."),
+                     detail: engine.lastError ?? "", action: L("Tap to return to SideTools."),
                      symbol: "exclamationmark.triangle.fill", progress: engine.overallProgress)
     }
 
@@ -389,7 +389,7 @@ final class InstallActivity {
             return
         }
         paused = true
-        Engine.shared.log("Out of background time — the install goes on once SideInstaller is open again.")
+        Engine.shared.log("Out of background time — the install goes on once SideTools is open again.")
         show(currentState())
         // Handed back once the activity has it, but within a second whatever
         // is still queued: iOS ends an app that keeps the time past its end.
@@ -481,7 +481,7 @@ final class InstallActivity {
         task.progress.totalUnitCount = 1000
         taskShows = nil
         show(currentState())
-        Engine.shared.log("Background task: running — the install carries on if you leave SideInstaller.")
+        Engine.shared.log("Background task: running — the install carries on if you leave SideTools.")
     }
 
     /// iOS took the task back: the user stopped it from its Live Activity, or
@@ -496,7 +496,7 @@ final class InstallActivity {
         guard running else { return }
         if UIApplication.shared.applicationState == .active {
             // In front, the run doesn't need it.
-            Engine.shared.log("Background task: iOS ended it — the install carries on while SideInstaller is open.")
+            Engine.shared.log("Background task: iOS ended it — the install carries on while SideTools is open.")
         } else {
             // There's no telling the two apart, and either way the run can't go
             // on in the background.
@@ -511,7 +511,7 @@ final class InstallActivity {
     @available(iOS 26.0, *)
     private func holdStopped(_ task: BGContinuedProcessingTask, _ state: State) {
         task.updateTitle(state.title, subtitle: state.detail)
-        Engine.shared.log("Background task: the install stopped — saying so until you're back in SideInstaller.")
+        Engine.shared.log("Background task: the install stopped — saying so until you're back in SideTools.")
         stoppedTaskHold = Task { [weak self] in
             try? await Task.sleep(for: Self.stoppedHold)
             guard !Task.isCancelled else { return }
@@ -555,13 +555,13 @@ final class InstallActivity {
         let engine = Engine.shared
         guard PairingLiveActivity.hasExtension else {
             if !onlyForNeeds {
-                engine.log("Install Live Activity: not in this build — the install runs while SideInstaller is open.")
+                engine.log("Install Live Activity: not in this build — the install runs while SideTools is open.")
             }
             return
         }
         guard ActivityAuthorizationInfo().areActivitiesEnabled else {
             if !onlyForNeeds {
-                engine.log("Install Live Activity: not started — Live Activities are off for SideInstaller in Settings.")
+                engine.log("Install Live Activity: not started — Live Activities are off for SideTools in Settings.")
             }
             return
         }

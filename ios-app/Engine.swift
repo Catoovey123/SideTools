@@ -103,7 +103,7 @@ enum EngineError: LocalizedError {
         case .appLimit:
             return L("This iPhone already has three apps signed with a free Apple ID, the most iOS allows, counting expired ones. Delete one of them, then try again.")
         case .certExists:
-            return L("Apple won't issue a signing certificate for this Apple ID: it reports that one already exists, or that a request for one is still pending (error 7460). SideInstaller couldn't reuse the certificate that's already there, so it stopped instead of replacing it. See the steps above.")
+            return L("Apple won't issue a signing certificate for this Apple ID: it reports that one already exists, or that a request for one is still pending (error 7460). SideTools couldn't reuse the certificate that's already there, so it stopped instead of replacing it. See the steps above.")
         case let .deviceRegistration(udid, raw):
             let tail = udid.isEmpty ? "" : L(" (UDID %@)", udid)
             return L("Couldn't register this iPhone%@ with your Apple ID's developer team, so Apple won't issue a provisioning profile. %@ — see the steps above.",
@@ -576,7 +576,7 @@ final class Engine {
 
     private init() {
         installLogging()
-        log("SideInstaller ready.")
+        log("SideTools ready.")
         // Self-test of the Rust tracing -> FFI callback -> console path.
         ping()
         // Show the tunnel/Wi-Fi status on launch, then keep it live.
@@ -686,7 +686,7 @@ final class Engine {
         guard !isRunning else { return }
         // Nothing downstream works on an older iOS.
         guard osSupported else {
-            log("⛔️ iOS \(osVersionText) isn't supported — SideInstaller needs iOS \(Engine.minimumTunnelOSText) or later.")
+            log("⛔️ iOS \(osVersionText) isn't supported — SideTools needs iOS \(Engine.minimumTunnelOSText) or later.")
             return
         }
         // Below iOS 27 this iPhone can't pair with itself, so the run needs a
@@ -1159,7 +1159,7 @@ final class Engine {
         if await localNetwork.request(timeout: 8) {
             log("Local Network OK.")
         } else {
-            log("⚠️ Local Network didn't confirm. If the link won't open, turn it on in Settings › SideInstaller › Local Network.")
+            log("⚠️ Local Network didn't confirm. If the link won't open, turn it on in Settings › SideTools › Local Network.")
         }
     }
 
@@ -1460,7 +1460,7 @@ final class Engine {
         var error: UnsafeMutablePointer<CChar>?
         // 1 = save and reuse the developer session, so repeat sign-ins skip
         // Apple authentication until the token expires.
-        let rc = si_apple_signin(id, pw, ani, "SideInstaller", dir, 1, team ?? "",
+        let rc = si_apple_signin(id, pw, ani, "SideTools", dir, 1, team ?? "",
                                  appleSignInTwoFactorCallback, appleSignInTeamCallback, ticket.context,
                                  &session, &summary, &error)
         if rc == 0 {
@@ -1534,7 +1534,7 @@ final class Engine {
         let error = failures.shown?.error ?? "no anisette servers configured"
         guard anisetteAuto else {
             return L("Apple ID sign-in failed on %@. Error: %@", anisetteName(for: anisetteURL), error)
-                + " " + L("Only the server picked in Settings › Anisette Server was tried. Choose Auto there to let SideInstaller try the others when one fails.")
+                + " " + L("Only the server picked in Settings › Anisette Server was tried. Choose Auto there to let SideTools try the others when one fails.")
         }
         guard let shown = failures.shown, failures.tried > 1 else {
             return L("Apple ID sign-in failed on %@. Error: %@", L("the anisette server"), error)
@@ -1601,7 +1601,7 @@ final class Engine {
 
     /// What the user sees when Apple's sign-in server refuses the request itself.
     static var appleServiceRefusalMessage: String {
-        L("Apple's sign-in server refused the request (HTTP 503). It isn't your password or the anisette server, so trying more servers won't help. Try again later, or update SideInstaller.")
+        L("Apple's sign-in server refused the request (HTTP 503). It isn't your password or the anisette server, so trying more servers won't help. Try again later, or update SideTools.")
     }
 
     /// Detects an HTTP 503 from gsa.apple.com. Apple rejects the request before
@@ -1649,7 +1649,7 @@ final class Engine {
     /// server of another kind is left.
     func appleTokenRefusalMessage(through server: String) -> String {
         if AnisetteServer.library(of: server, in: anisetteServers) == .mac {
-            return L("Apple refused to finish signing in (error -80046), even through a Mac anisette server, the kind it still accepted. Try again later, or check for a SideInstaller update.")
+            return L("Apple refused to finish signing in (error -80046), even through a Mac anisette server, the kind it still accepted. Try again later, or check for a SideTools update.")
         }
         return L("Apple refused to finish signing in through “%@” (error -80046). It now only accepts sign-ins through anisette servers on its macOS library: in Settings › Anisette Server, choose Auto or a Mac server such as “SideStore (New)”.",
                  anisetteName(for: server))
@@ -1685,17 +1685,17 @@ final class Engine {
                                         failures: Int) -> String? {
         guard !satisfied else {
             guard failures >= 2 else { return nil }
-            return L("SideInstaller can't reach Apple's sign-in server (gsa.apple.com), though this iPhone has an internet connection. Something is blocking it: a firewall, a DNS filter or ad blocker, Screen Time content restrictions, or another VPN app. Turn it off or try another network, then try again.")
+            return L("SideTools can't reach Apple's sign-in server (gsa.apple.com), though this iPhone has an internet connection. Something is blocking it: a firewall, a DNS filter or ad blocker, Screen Time content restrictions, or another VPN app. Turn it off or try another network, then try again.")
         }
         switch reason {
         case .cellularDenied:
-            return L("SideInstaller can't reach Apple: Cellular Data is turned off for it. Turn SideInstaller on in Settings › Cellular, or join a Wi-Fi network with internet access, then try again.")
+            return L("SideTools can't reach Apple: Cellular Data is turned off for it. Turn SideTools on in Settings › Cellular, or join a Wi-Fi network with internet access, then try again.")
         case .wifiDenied:
-            return L("SideInstaller can't reach Apple: iOS isn't letting it use Wi-Fi. In Settings › Apps › SideInstaller › Wireless Data, choose WLAN & Cellular Data, then try again.")
+            return L("SideTools can't reach Apple: iOS isn't letting it use Wi-Fi. In Settings › Apps › SideTools › Wireless Data, choose WLAN & Cellular Data, then try again.")
         case .vpnInactive:
-            return L("SideInstaller can't reach Apple: a VPN set to carry all traffic is disconnected, so iOS is holding traffic back. Reconnect it, or turn off its kill switch or Connect On Demand, then try again.")
+            return L("SideTools can't reach Apple: a VPN set to carry all traffic is disconnected, so iOS is holding traffic back. Reconnect it, or turn off its kill switch or Connect On Demand, then try again.")
         default:
-            return L("SideInstaller can't reach Apple: this iPhone has no internet connection. Connect to Wi-Fi or turn on cellular data, then try again.")
+            return L("SideTools can't reach Apple: this iPhone has no internet connection. Connect to Wi-Fi or turn on cellular data, then try again.")
         }
     }
 
@@ -1902,7 +1902,7 @@ final class Engine {
         adopt(entry.url, source: source, channel: channel)
         log("Using your own \(entry.url.lastPathComponent) — skipping the download.")
         if let known = recognizedSource {
-            log("\(entry.url.lastPathComponent) is \(known.displayName): it's set up the same way as SideInstaller's own download.")
+            log("\(entry.url.lastPathComponent) is \(known.displayName): it's set up the same way as SideTools's own download.")
         }
         setStep(.download, .done)
     }
@@ -1945,7 +1945,7 @@ final class Engine {
     func importCustomIPA(fromLink text: String) async -> Bool {
         guard !isImportingIPA else { return false }
         guard let url = Self.downloadLink(text) else {
-            lastError = ErrorHelp.explained(L("That isn't a link SideInstaller can download. Paste the whole https:// address the .ipa downloads from."))
+            lastError = ErrorHelp.explained(L("That isn't a link SideTools can download. Paste the whole https:// address the .ipa downloads from."))
             log("⛔️ Import: \(lastError ?? "")")
             return false
         }
@@ -2057,7 +2057,7 @@ final class Engine {
             return
         }
         if (error as? SideStoreDownloader.DownloadError)?.isRepoUnavailable == true {
-            log("\(source.displayName)'s repository is gone from GitHub. Have its IPA from somewhere else? Save it as \(wanted) in Files › On My iPhone › SideInstaller, then tap Install again.")
+            log("\(source.displayName)'s repository is gone from GitHub. Have its IPA from somewhere else? Save it as \(wanted) in Files › On My iPhone › SideTools, then tap Install again.")
             return
         }
         guard (error as? SideStoreDownloader.DownloadError)?.manualSideloadHelps ?? true else { return }
@@ -3084,9 +3084,9 @@ final class Engine {
         var logText: String {
             switch self {
             case .portTaken:
-                "⚠️ WireGuard is on, but another app holds 127.0.0.1:51820 (SideStore or siboot), so SideInstaller can't answer it, and nothing comes back. Close that app."
+                "⚠️ WireGuard is on, but another app holds 127.0.0.1:51820 (SideStore or siboot), so SideTools can't answer it, and nothing comes back. Close that app."
             case .nothingBack:
-                "⚠️ WireGuard is on, but nothing comes back through it: its tunnel has to be Loopback.conf (or SideStore.conf), whose server SideInstaller is."
+                "⚠️ WireGuard is on, but nothing comes back through it: its tunnel has to be Loopback.conf (or SideStore.conf), whose server SideTools is."
             }
         }
     }
@@ -3532,14 +3532,14 @@ final class Engine {
     @MainActor
     private func offerBuiltInSideStorePairing() {
         lastError = nil
-        log("Pairing import: inside LiveContainer, SideStore can't send its pairing file back, so SideInstaller reads the one LiveContainer's built-in SideStore keeps.")
+        log("Pairing import: inside LiveContainer, SideStore can't send its pairing file back, so SideTools reads the one LiveContainer's built-in SideStore keeps.")
         switch LiveContainerSideStorePairing.find(log: { self.log($0) }) {
         case let .found(file, from: names):
             let link = DeepLink.pairingFile(file)
             pendingLink = link
             log("Pairing import: \(link.logDescription), from \(names.joined(separator: " + ")). Waiting for the go-ahead.")
         case .unreachable:
-            lastError = ErrorHelp.explained(L("In LiveContainer's Multitask Mode, SideInstaller can't open the built-in SideStore's files. Open SideInstaller in LiveContainer without Multitask Mode, then try again, or tap “Import pairing file” and pick the file your computer made."))
+            lastError = ErrorHelp.explained(L("In LiveContainer's Multitask Mode, SideTools can't open the built-in SideStore's files. Open SideTools in LiveContainer without Multitask Mode, then try again, or tap “Import pairing file” and pick the file your computer made."))
             log("⛔️ Pairing import: \(lastError ?? "")")
         case .notFound:
             lastError = ErrorHelp.explained(L("Inside LiveContainer, SideStore can't send its pairing file back to SideInstaller, and LiveContainer's built-in SideStore has none that SideInstaller can use. Tap “Import pairing file” and pick the file your computer made, or import one into SideStore first, then try again here."))
@@ -3816,7 +3816,7 @@ final class Engine {
     @MainActor
     func prepareRefresh() async throws {
         guard osSupported else {
-            throw EngineError.message(L("iOS %@ isn't supported — SideInstaller needs iOS %@ or later.",
+            throw EngineError.message(L("iOS %@ isn't supported — SideTools needs iOS %@ or later.",
                                         osVersionText, Engine.minimumTunnelOSText))
         }
         guard !normalizedAppleID.isEmpty, !applePassword.isEmpty else {
@@ -4411,7 +4411,7 @@ enum Guides {
             systemImage: "link",
             steps: [
                 L("Get WireGuard from the App Store."),
-                L("Add Loopback to it from SideInstaller: Settings › Loopback."),
+                L("Add Loopback to it from SideTools: Settings › Loopback."),
                 L("If GitHub is blocked where you are, use a VPN that can proxy your traffic too: iOS runs one VPN at a time, so a local-only tunnel leaves nothing to download SideStore through."),
                 L("Turn on Loopback in it. Then come back here — this continues automatically."),
             ],
@@ -4426,7 +4426,7 @@ enum Guides {
             title: L("Close the other app"),
             systemImage: "xmark.app",
             steps: [
-                L("WireGuard is on, but another app answers it (SideStore or siboot), so SideInstaller can't."),
+                L("WireGuard is on, but another app answers it (SideStore or siboot), so SideTools can't."),
                 L("Swipe that app away in the App Switcher."),
                 L("Then come back here — this continues automatically."),
             ],
@@ -4456,7 +4456,7 @@ enum Guides {
             steps: [
                 L("Apple has locked this Apple Account for security reasons, often after too many sign-in attempts. Every sign-in fails until it's unlocked, so tapping Install again won't help yet."),
                 L("Open iForgot, enter this Apple Account's email, and follow Apple's steps to unlock it and reset its password."),
-                L("Back in SideInstaller, open Settings › Account, swipe left on this Apple ID, tap Edit, and enter the new password."),
+                L("Back in SideTools, open Settings › Account, swipe left on this Apple ID, tap Edit, and enter the new password."),
                 L("Then tap Install again."),
             ],
             actionLabel: L("Open iForgot"),
@@ -4470,7 +4470,7 @@ enum Guides {
             title: L("This Apple Account can't sign apps"),
             systemImage: "person.crop.circle.badge.exclamationmark",
             steps: [
-                L("Apple only lets adults use the developer services SideInstaller signs apps with, and it reports that this Apple Account belongs to someone younger (error 1102)."),
+                L("Apple only lets adults use the developer services SideTools signs apps with, and it reports that this Apple Account belongs to someone younger (error 1102)."),
                 L("Sign in with an adult's Apple Account instead: open Settings › Account and add it there."),
                 L("Then tap Install again."),
             ],
@@ -4498,7 +4498,7 @@ enum Guides {
             title: L("No App IDs left this week"),
             systemImage: "number.circle",
             steps: [
-                L("Every app SideInstaller signs needs an App ID, which its extensions share. A free Apple ID can register 10 a week, and each one counts for 7 days."),
+                L("Every app SideTools signs needs an App ID, which its extensions share. A free Apple ID can register 10 a week, and each one counts for 7 days."),
                 L("They can't be deleted sooner. Wait until some expire, then tap Install again."),
                 L("Or sign in with a different (or spare) Apple ID in Settings › Account, then tap Install again."),
             ],
@@ -4537,9 +4537,9 @@ enum Guides {
             systemImage: "square.and.arrow.down.on.square",
             steps: [
                 L("Tap “Import .ipa” above and pick the file — it can live anywhere the Files app can reach, including iCloud Drive or a USB drive."),
-                L("Or paste a direct download link under that button, and SideInstaller fetches the .ipa itself."),
-                L("Or open the Files app, press and hold the .ipa, tap Share, and pick SideInstaller — that hands the file over without the picker."),
-                L("Or copy it into Files › On My iPhone › SideInstaller, where SideInstaller also finds it."),
+                L("Or paste a direct download link under that button, and SideTools fetches the .ipa itself."),
+                L("Or open the Files app, press and hold the .ipa, tap Share, and pick SideTools — that hands the file over without the picker."),
+                L("Or copy it into Files › On My iPhone › SideTools, where SideTools also finds it."),
                 L("This is the way in where GitHub is blocked: fetch the IPA on any device, bring it over, and install it here."),
             ],
             actionLabel: nil, actionURLString: nil)
@@ -4554,9 +4554,9 @@ enum Guides {
             steps: [
                 L("%@ can't be downloaded while its GitHub repository is offline. The other apps still install as usual.",
                   source.displayName),
-                L("To install it anyway, get its .ipa from somewhere you trust, name it %@, and copy it into Files › On My iPhone › SideInstaller.",
+                L("To install it anyway, get its .ipa from somewhere you trust, name it %@, and copy it into Files › On My iPhone › SideTools.",
                   fileName),
-                L("Then tap Install again — SideInstaller uses your file instead of downloading one."),
+                L("Then tap Install again — SideTools uses your file instead of downloading one."),
             ],
             actionLabel: nil, actionURLString: nil)
     }
@@ -4573,7 +4573,7 @@ enum Guides {
             steps: [
                 L("If you reach GitHub through a VPN or proxy app, turn off Loopback and turn that one on: iOS runs only one VPN at a time."),
                 L("Tap “Get the .ipa” below and save the file, or download it on another device and bring it over."),
-                L("Back in SideInstaller, pick Custom .ipa under Install, tap “Import .ipa” and choose the file. SideInstaller recognizes %@ and sets it up just like its own download.",
+                L("Back in SideTools, pick Custom .ipa under Install, tap “Import .ipa” and choose the file. SideTools recognizes %@ and sets it up just like its own download.",
                   source.displayName),
                 L("Turn Loopback back on, then tap Install."),
             ],
@@ -4586,15 +4586,15 @@ enum Guides {
         let codeOverSettings = PairingLiveActivity.isAvailable || PairingNotification.mayShow
         var steps = [
             L("Open the Settings app, then go to Privacy & Security › Developer Mode."),
-            L("Tap “Pair with SideInstaller”."),
+            L("Tap “Pair with SideTools”."),
             L("Enter your iPhone’s passcode if it asks for it."),
             codeOverSettings
-                ? L("Type the code that appears at the top of the screen into the prompt in Settings. If none appears, come back to SideInstaller to read it.")
-                : L("Come back to SideInstaller, read the code it shows you, then type that same code into the prompt in Settings."),
+                ? L("Type the code that appears at the top of the screen into the prompt in Settings. If none appears, come back to SideTools to read it.")
+                : L("Come back to SideTools, read the code it shows you, then type that same code into the prompt in Settings."),
         ]
         // The system's prompt gives no reason, and comes up with these steps.
         if PairingNotification.willAsk {
-            steps.insert(L("Allow notifications when SideInstaller asks: that's how the pairing code reaches you in Settings."), at: 0)
+            steps.insert(L("Allow notifications when SideTools asks: that's how the pairing code reaches you in Settings."), at: 0)
         }
         return Guide(
             title: L("Pair this iPhone in Settings"),
@@ -4667,9 +4667,9 @@ enum Guides {
             systemImage: "exclamationmark.shield",
             steps: [
                 L("Apple returned error 7460: this Apple ID already has an iOS development certificate, or a request for one is still pending."),
-                L("SideInstaller couldn't reuse it. That happens when the certificate was issued somewhere else — AltStore, SideStore, Sideloadly or Xcode on another device — so the private key it needs isn't on this iPhone."),
+                L("SideTools couldn't reuse it. That happens when the certificate was issued somewhere else — AltStore, SideStore, Sideloadly or Xcode on another device — so the private key it needs isn't on this iPhone."),
                 sideStoreCertificate
-                    ? L("If SideStore made it, tap “Use SideStore's certificate” above: SideInstaller signs with that one too, and nothing is revoked.")
+                    ? L("If SideStore made it, tap “Use SideStore's certificate” above: SideTools signs with that one too, and nothing is revoked.")
                     : nil,
                 L("Use “Revoke and retry” above, or open Certificates in the Tools tab, tap “Load certificates”, and revoke it there."),
                 L("Revoking is permanent: every app already signed with that certificate stops launching, on every device."),
@@ -4686,7 +4686,7 @@ enum Guides {
             steps.append(L("Your Apple ID has hit its limit of registered devices. Free accounts can only register a handful of devices per year and can't remove old ones until the year resets."))
             steps.append(L("Easiest fix: put a different (or spare) Apple ID in the fields above, then tap Install again."))
         } else {
-            steps.append(L("SideInstaller couldn't add this iPhone to your Apple ID's developer team automatically. Tapping Install again often works — Apple's developer service is sometimes briefly unavailable."))
+            steps.append(L("SideTools couldn't add this iPhone to your Apple ID's developer team automatically. Tapping Install again often works — Apple's developer service is sometimes briefly unavailable."))
         }
         if !udid.isEmpty {
             steps.append(L("If it keeps failing, add the device by hand. Its UDID is:"))
@@ -4722,10 +4722,10 @@ enum Guides {
         var guide = trust(appName: MadeiraPairingHandoff.appName)
         guide.steps[guide.steps.count - 1] = L("Open Madeira from your Home Screen.")
         guide.steps.append(handoff.pairing
-            ? L("In its setup, under “Set up JIT”, pick “In-app with pairing file”: SideInstaller already put the file there, so tap “Continue”.")
+            ? L("In its setup, under “Set up JIT”, pick “In-app with pairing file”: SideTools already put the file there, so tap “Continue”.")
             : L("In its setup, under “Set up JIT”, pick how this iPhone gets JIT."))
         guide.steps.append(handoff.signIn
-            ? L("Madeira renews its own signing from now on, when it's open and Loopback is connected. SideInstaller gave it a sign-in for that: a token for Apple's developer service, not your password. Madeira can forget it under Settings › Signing.")
+            ? L("Madeira renews its own signing from now on, when it's open and Loopback is connected. SideTools gave it a sign-in for that: a token for Apple's developer service, not your password. Madeira can forget it under Settings › Signing.")
             : L("Its signing lasts 7 days. Before they run out, refresh it here under Tools › Sideloaded apps."))
         return guide
     }

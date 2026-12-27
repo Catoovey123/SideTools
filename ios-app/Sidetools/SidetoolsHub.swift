@@ -15,7 +15,8 @@ struct SidetoolsHubView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("20 mega-tools").font(.title3.weight(.semibold))
+            Text("20 mega-tools").font(.title3.weight(.semibold)).foregroundStyle(Theme.accent)
+            NavigationLink { SidetoolsExtraToolsView() } label: { Label("Extra Tools", systemImage:"wrench.and.screwdriver.fill").font(.headline) }
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(SidetoolsCatalog.all) { mega in
                     NavigationLink {
@@ -34,7 +35,7 @@ struct SidetoolsHubView: View {
                         .padding(12)
                         .frame(maxWidth: .infinity, minHeight: 132)
                         .background(RoundedRectangle(cornerRadius: 18)
-                            .fill(Color.secondary.opacity(0.08)))
+                            .fill(Theme.card).overlay(RoundedRectangle(cornerRadius:18).stroke(Theme.hairline))
                     }
                     .buttonStyle(.plain)
                 }
@@ -137,7 +138,7 @@ struct SidetoolsSideloadingCentre: View {
             linkRow("Side by Side (nearby iPhone)", "iphone.radiowaves.left.and.right") { SideBySideView(manager: sideBySideManager) }
             linkRow("JIT enabler", "bolt.fill") { JITView(manager: jitManager) }
             SidetoolsSection(title: "Also in this tool") {
-                Text("Custom IPA from Files or a link, batch queue, deep links (install / pairing file / certificate, asked before acting), TestFlight link checker and install history live in Install, Sources and Sideloaded apps above — the original SideInstaller engine, unchanged.")
+                Text("Custom IPA from Files or a link, batch queue, deep links (install / pairing file / certificate, asked before acting), TestFlight link checker and install history live in Install, Sources and Sideloaded apps above — the original SideTools engine, unchanged.")
                     .font(.callout).foregroundStyle(.secondary)
             }
         }
@@ -164,7 +165,7 @@ struct SidetoolsSigningCentre: View {
             linkRow("Certificates", "checkmark.seal.fill") { CertsView(manager: certManager) }
             linkRow("Entitlements", "list.bullet.rectangle.fill") { EntitlementsView(manager: entitlementsManager) }
             SidetoolsSection(title: "Loopback & Developer Mode") {
-                Text("Loopback/WireGuard tester, Developer Mode section, saved Apple IDs, custom Anisette server and update checker are in Settings (gear in Tools) and the Pairing page — original SideInstaller tools, kept.")
+                Text("Loopback/WireGuard tester, Developer Mode section, saved Apple IDs, custom Anisette server and update checker are in Settings (gear in Tools) and the Pairing page — original SideTools tools, kept.")
                     .font(.callout).foregroundStyle(.secondary)
                 Text("Device: \(UIDevice.current.name) · \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
                     .font(.callout)

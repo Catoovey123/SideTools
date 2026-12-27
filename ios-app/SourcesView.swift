@@ -218,7 +218,7 @@ final class SourcesManager: ObservableObject {
     /// can't be removed: FrizzleM's own, with SideInstaller in it, kept up to
     /// date with each release by the update-altsource workflow.
     static let builtIn: [URL] = [
-        URL(string: "https://raw.githubusercontent.com/FrizzleM/SideInstaller/main/frizzlem.json")!,
+        URL(string: "https://raw.githubusercontent.com/Catoovey123/SideTools/main/frizzlem.json")!,
     ]
 
     init() {
@@ -425,7 +425,7 @@ final class SourcesManager: ObservableObject {
         var request = URLRequest(url: url)
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.timeoutInterval = 30
-        request.setValue("SideInstaller", forHTTPHeaderField: "User-Agent")
+        request.setValue("SideTools", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw FetchError.status(http.statusCode)

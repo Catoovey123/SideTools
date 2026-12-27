@@ -38,8 +38,8 @@ struct AboutView: View {
     // MARK: Header
 
     private var header: some View {
-        BrandHeader(icon: "info.circle", image: "AppLogo", title: "SideInstaller",
-                    subtitle: L("an app by Frizzle")) {
+        BrandHeader(icon: "info.circle", image: "AppLogo", title: "SideTools",
+                    subtitle: L("20 mega-tools")) {
             Text(versionText)
                 .font(.footnote.monospaced())
                 .foregroundStyle(Theme.muted)
@@ -59,7 +59,7 @@ struct AboutView: View {
         PanelCard {
             VStack(alignment: .leading, spacing: 12) {
                 sectionTitle(L("About"), systemImage: "info.circle")
-                Text(L("SideInstaller installs SideStore and LiveContainer straight onto your iPhone, with no PC involved."))
+                Text(L("SideTools installs SideStore and LiveContainer straight onto your iPhone, with no PC involved."))
                     .font(.subheadline)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -78,7 +78,7 @@ struct AboutView: View {
                          action: { showReleaseNotes = true })
                 AboutRow(systemImage: "chevron.left.forwardslash.chevron.right",
                          title: L("Source code"),
-                         urlString: "https://github.com/FrizzleM/SideInstaller/tree/main")
+                         urlString: "https://github.com/Catoovey123/SideTools/tree/main")
                 AboutRow(systemImage: "exclamationmark.bubble",
                          title: L("Report a problem"),
                          detail: L("Opens a GitHub issue with this app's details, its log and crash logs."),
@@ -105,7 +105,7 @@ struct AboutView: View {
                 sectionTitle(L("Special thanks"), systemImage: "heart")
                 AboutRow(systemImage: "hammer",
                          title: "jkcoxson",
-                         detail: L("For idevice, the library SideInstaller talks to your iPhone through. None of this exists without it."),
+                         detail: L("For idevice, the library SideTools talks to your iPhone through. None of this exists without it."),
                          urlString: "https://github.com/jkcoxson/idevice")
                 AboutRow(systemImage: "ladybug",
                          title: "Vexon",
@@ -270,7 +270,7 @@ private struct CryptoDonationsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    Text(L("Donations are entirely optional. They don't buy anything, unlock any feature or get you anything in return; they're just a way to say thanks if SideInstaller has helped you."))
+                    Text(L("Donations are entirely optional. They don't buy anything, unlock any feature or get you anything in return; they're just a way to say thanks if SideTools has helped you."))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

@@ -108,18 +108,18 @@ struct MyAppsTests {
         #expect(IPALibrary.appInfo(at: liveContainer)?.bundleID == "com.kdt.livecontainer")
         _ = try IPALibrary.replaceCustomImport(with: liveContainer, into: custom)
         _ = try IPALibrary.replaceCustomImport(
-            with: ipa("com.frizzle.SideInstaller", named: "SideInstaller.ipa", in: picked), into: custom)
-        #expect(kept() == ["LiveContainer.ipa", "SideInstaller.ipa"])
+            with: ipa("com.frizzle.SideInstaller", named: "SideTools.ipa", in: picked), into: custom)
+        #expect(kept() == ["LiveContainer.ipa", "SideTools.ipa"])
 
         // A newer LiveContainer, whatever its name, takes the older one's place.
         _ = try IPALibrary.replaceCustomImport(
             with: ipa("com.kdt.livecontainer", named: "LiveContainer 3.8.1.ipa", in: picked), into: custom)
-        #expect(kept() == ["LiveContainer 3.8.1.ipa", "SideInstaller.ipa"])
+        #expect(kept() == ["LiveContainer 3.8.1.ipa", "SideTools.ipa"])
 
         // Another app under a name already taken: both stay.
         let other = try IPALibrary.replaceCustomImport(
-            with: ipa("com.example.Other", named: "SideInstaller.ipa", in: picked), into: custom)
-        #expect(other.lastPathComponent == "SideInstaller 2.ipa")
-        #expect(kept() == ["LiveContainer 3.8.1.ipa", "SideInstaller.ipa", "SideInstaller 2.ipa"])
+            with: ipa("com.example.Other", named: "SideTools.ipa", in: picked), into: custom)
+        #expect(other.lastPathComponent == "SideTools 2.ipa")
+        #expect(kept() == ["LiveContainer 3.8.1.ipa", "SideTools.ipa", "SideTools 2.ipa"])
     }
 }

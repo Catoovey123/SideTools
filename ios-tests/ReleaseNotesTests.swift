@@ -69,9 +69,9 @@ struct ReleaseNotesTests {
 
     @Test("Inline Markdown and bare links are drawn")
     func inline() {
-        let text = ReleaseNotesStore.inline(#"**Bold** and [a link](https://example.com), see https://sideinstaller.net, \"quoted\""#)
-        #expect(String(text.characters) == #"Bold and a link, see https://sideinstaller.net, "quoted""#)
+        let text = ReleaseNotesStore.inline(#"**Bold** and [a link](https://example.com), see https://github.com/Catoovey123/SideTools, \"quoted\""#)
+        #expect(String(text.characters) == #"Bold and a link, see https://github.com/Catoovey123/SideTools, "quoted""#)
         let links = text.runs.compactMap(\.link).map(\.absoluteString)
-        #expect(links == ["https://example.com", "https://sideinstaller.net"])
+        #expect(links == ["https://example.com", "https://github.com/Catoovey123/SideTools"])
     }
 }

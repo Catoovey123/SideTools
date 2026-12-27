@@ -24,7 +24,7 @@ final class PairingController {
 
     static let shared = PairingController()
 
-    private let hostName = "SideInstaller"
+    private let hostName = "SideTools"
     private let hostModel = "Mac17,7"   // device sees a Mac-like pairing host
     private let bindAddress = "0.0.0.0"
 
@@ -38,7 +38,7 @@ final class PairingController {
     /// pairing files their SideInstaller put into SideStore and the rest would
     /// stop working. Never change or localize it: records already on other
     /// iPhones were paired under it.
-    nonisolated static let peerHostName = "SideInstaller (Side by Side)"
+    nonisolated static let peerHostName = "SideTools (Side by Side)"
 
     /// The identifier a new Side by Side pairing file gets, made once per
     /// install.
@@ -104,7 +104,7 @@ final class PairingController {
             case .busy:
                 return L("Pairing is already in progress.")
             case .localNetworkDenied:
-                return L("Local Network permission is off. Enable it in Settings › SideInstaller › Local Network, then try again.")
+                return L("Local Network permission is off. Enable it in Settings › SideTools › Local Network, then try again.")
             case .zeroBytes:
                 return L("Pairing produced an empty file. Make sure you approved the pairing request, then try again.")
             case let .failed(message):
@@ -252,7 +252,7 @@ final class PairingController {
 
         Task {
             guard await localNetwork.request() else {
-                engine.log("RPPairing: Local Network permission DENIED. Enable it in Settings › SideInstaller › Local Network, then retry.")
+                engine.log("RPPairing: Local Network permission DENIED. Enable it in Settings › SideTools › Local Network, then retry.")
                 if run.isThisDevice { engine.pairingStatus = L("Local Network denied") }
                 end(run)
                 resolve(run, .failure(PairingError.localNetworkDenied))
@@ -446,7 +446,7 @@ final class PairingController {
             peerPIN(pin)
             return
         }
-        engine.log("RPPairing: PIN = \(pin) — confirm it on this device (Settings → Developer Mode → Pair with SideInstaller).")
+        engine.log("RPPairing: PIN = \(pin) — confirm it on this device (Settings → Developer Mode → Pair with SideTools).")
         engine.pairingStatus = L("enter PIN %@ in Settings", pin)
         // Displayed as a PIN card in the UI, and over Settings.
         engine.pairingPIN = pin

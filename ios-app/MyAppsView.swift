@@ -298,7 +298,7 @@ struct MyAppsView: View {
                     .foregroundStyle(Theme.muted)
                 Text(L("No apps yet"))
                     .font(.headline)
-                Text(L("Apps SideInstaller installs show up here, with how long they have left."))
+                Text(L("Apps SideTools installs show up here, with how long they have left."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

@@ -38,9 +38,9 @@ final class ReleaseNotesStore: ObservableObject {
 
     /// Newest first; 100 is the most one page holds, and covers every release so far.
     static let releasesAPIURL =
-        "https://api.github.com/repos/FrizzleM/SideInstaller/releases?per_page=100"
+        "https://api.github.com/repos/Catoovey123/SideTools/releases?per_page=100"
     /// Where the notes can be read when they can't be loaded here.
-    static let releasesPageURL = URL(string: "https://github.com/FrizzleM/SideInstaller/releases")!
+    static let releasesPageURL = URL(string: "https://github.com/Catoovey123/SideTools/releases")!
 
     enum State: Equatable {
         case idle
@@ -67,7 +67,7 @@ final class ReleaseNotesStore: ObservableObject {
         var req = URLRequest(url: url)
         req.cachePolicy = .reloadIgnoringLocalCacheData
         req.timeoutInterval = 20
-        req.setValue("SideInstaller", forHTTPHeaderField: "User-Agent")
+        req.setValue("SideTools", forHTTPHeaderField: "User-Agent")
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
 
         do {

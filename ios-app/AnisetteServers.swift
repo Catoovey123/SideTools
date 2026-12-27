@@ -74,7 +74,7 @@ extension AnisetteServer {
     /// Fetch the live list, throwing so the caller can keep the bundled one.
     static func fetchList() async throws -> [AnisetteServer] {
         var req = URLRequest(url: listURL)
-        req.setValue("SideInstaller", forHTTPHeaderField: "User-Agent")
+        req.setValue("SideTools", forHTTPHeaderField: "User-Agent")
         let (data, _) = try await URLSession.shared.data(for: req)
         let servers = try JSONDecoder().decode(ServerList.self, from: data).servers.map(relabeled)
         return servers + extras.filter { extra in

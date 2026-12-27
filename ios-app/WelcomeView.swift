@@ -82,7 +82,7 @@ struct SetupView: View {
         .alert(L("Update to iOS %@", Engine.minimumOSText), isPresented: $recommendingUpdate) {
             Button(L("OK"), role: .cancel) {}
         } message: {
-            Text(L("This iPhone can run iOS %@, where SideInstaller works without a computer: the iPhone pairs with itself, so there's no pairing file to make. Update in Settings › General › Software Update.",
+            Text(L("This iPhone can run iOS %@, where SideTools works without a computer: the iPhone pairs with itself, so there's no pairing file to make. Update in Settings › General › Software Update.",
                    Engine.minimumOSText))
         }
     }
@@ -156,10 +156,10 @@ private struct TermsPage: View {
                 logo
                     .setupObject(0)
                 VStack(spacing: 8) {
-                    Text("SideInstaller")
+                    Text("SideTools")
                         .font(.system(size: 40, weight: .semibold))
                         .foregroundStyle(.primary)
-                    Text(L("an app by Frizzle"))
+                    Text(L("20 mega-tools"))
                         .font(.body)
                         .foregroundStyle(.secondary)
                 }
@@ -248,7 +248,7 @@ private struct TermsPage: View {
                        isOn: $accepted.animation(.smooth(duration: 0.2)))
             }
 
-            Link(destination: URL(string: "https://sideinstaller.net/terms.html")!) {
+            Link(destination: URL(string: "https://github.com/Catoovey123/SideTools/terms.html")!) {
                 Text("TOS")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(Theme.accent)

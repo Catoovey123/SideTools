@@ -41,18 +41,18 @@ enum SideBySideApp: String, CaseIterable, Identifiable {
     /// Full name, for titles and the log.
     var displayName: String {
         switch self {
-        case .sideInstaller: return "SideInstaller"
+        case .sideInstaller: return "SideTools"
         case .custom:        return L("Custom .ipa")
-        default:             return source?.displayName ?? "SideInstaller"
+        default:             return source?.displayName ?? "SideTools"
         }
     }
 
     /// What it's called on their Home Screen.
     var homeScreenName: String {
         switch self {
-        case .sideInstaller: return "SideInstaller"
+        case .sideInstaller: return "SideTools"
         case .custom:        return L("Custom .ipa")
-        default:             return source?.pairingAppDisplayName ?? "SideInstaller"
+        default:             return source?.pairingAppDisplayName ?? "SideTools"
         }
     }
 
@@ -162,10 +162,10 @@ final class SideBySideManager: ObservableObject {
 
     /// Unsigned IPA from SideInstaller's latest GitHub release.
     static let releaseIPA = URL(string:
-        "https://github.com/FrizzleM/SideInstaller/releases/latest/download/SideInstaller.ipa")!
+        "https://github.com/Catoovey123/SideTools/releases/latest/download/SideTools.ipa")!
 
     /// What the release asset is called, and what the download is saved as.
-    static let ipaFileName = "SideInstaller.ipa"
+    static let ipaFileName = "SideTools.ipa"
 
     // MARK: Pages
 
@@ -275,7 +275,7 @@ final class SideBySideManager: ObservableObject {
     /// What the current or last run installs, as it was when it started.
     @Published private(set) var runApp: SideBySideApp = .sideInstaller
     /// Its name: the picked IPA's for `.custom`.
-    @Published private(set) var runName = "SideInstaller"
+    @Published private(set) var runName = "SideTools"
     /// The build the run sets up, which gets the pairing file: `runApp`, or
     /// the one a picked IPA is. Nil for any other app.
     @Published private(set) var runSetsUp: SideBySideApp? = .sideInstaller
@@ -623,7 +623,7 @@ final class SideBySideManager: ObservableObject {
             } catch let error as CocoaError where error.code == .fileNoSuchFile {
                 // Already gone.
             } catch {
-                Engine.shared.log("⚠️ Side by Side: couldn't delete the temporary folder \(who) signed in from (\(error.localizedDescription)). SideInstaller deletes it the next time it opens.")
+                Engine.shared.log("⚠️ Side by Side: couldn't delete the temporary folder \(who) signed in from (\(error.localizedDescription)). SideTools deletes it the next time it opens.")
             }
         }
     }
@@ -739,7 +739,7 @@ final class SideBySideManager: ObservableObject {
             discardCustomIPA()
             customIPA = picked
             app = .custom
-            let setUp = picked.build.map { "It's \($0.displayName), so it's set up like SideInstaller's own." }
+            let setUp = picked.build.map { "It's \($0.displayName), so it's set up like SideTools's own." }
                 ?? "Any other app is signed and installed as it is, with no pairing file."
             engine.log("Side by Side: picked \(picked.name)\(picked.version.map { " \($0)" } ?? "") (\(ByteCountFormatter.string(fromByteCount: Int64(fileSize(picked.file.path)), countStyle: .file))). \(setUp)")
         } catch IPALibrary.ImportError.notAnIPA {
@@ -817,7 +817,7 @@ final class SideBySideManager: ObservableObject {
         if await localNetwork.request(timeout: 8) {
             engine.log("Local Network OK.")
         } else {
-            engine.log("⚠️ Local Network didn't confirm. If nothing connects, turn it on in Settings › SideInstaller › Local Network.")
+            engine.log("⚠️ Local Network didn't confirm. If nothing connects, turn it on in Settings › SideTools › Local Network.")
         }
     }
 
@@ -906,7 +906,7 @@ final class SideBySideManager: ObservableObject {
                 hosts: [ip],
                 hostID: UUID().uuidString,
                 systemBUID: CompositePairingFile.systemBUID,
-                hostName: "SideInstaller",
+                hostName: "SideTools",
                 onConnected: { [weak self] in self?.showTrustWait(true) })
         } catch let error as DeviceConnection.LockdownPairError {
             if error.userDeclined {
@@ -1062,7 +1062,7 @@ final class SideBySideManager: ObservableObject {
                 Task { @MainActor in PairingController.shared.cancelPeer() }
             }
         } catch PairingController.PairingError.busy {
-            throw EngineError.message(L("SideInstaller is already waiting for an iPhone to pair with it, from the Install tab, the Pairing page, or an earlier attempt here. Finish that pairing, or close and reopen SideInstaller, then try again."))
+            throw EngineError.message(L("SideTools is already waiting for an iPhone to pair with it, from the Install tab, the Pairing page, or an earlier attempt here. Finish that pairing, or close and reopen SideTools, then try again."))
         } catch let PairingController.PairingError.failed(message) {
             throw EngineError.message(L("Pairing with their iPhone didn't finish: %@", message))
         }
@@ -1106,7 +1106,7 @@ final class SideBySideManager: ObservableObject {
         guard kind.hasLockdown, !kind.hasRemotePairing, Self.version(version, isAtLeast: 26, 4) else { return }
         guard app.source != nil else {
             pairingLeftOutOn = version
-            engine.log("Their iPhone runs iOS \(version) and paired over lockdown only. From iOS 26.4 on, lockdownd hangs up on that record when it comes through LocalDevVPN, so SideInstaller is installed without it and needs a pairing file made on a computer.")
+            engine.log("Their iPhone runs iOS \(version) and paired over lockdown only. From iOS 26.4 on, lockdownd hangs up on that record when it comes through LocalDevVPN, so SideTools is installed without it and needs a pairing file made on a computer.")
             return
         }
         engine.log("Their iPhone runs iOS \(version) and paired over lockdown only: from iOS 26.4 on, lockdownd hangs up on that record when \(app.displayName) brings it through LocalDevVPN. Stopping before anything is signed.")
@@ -1132,8 +1132,8 @@ final class SideBySideManager: ObservableObject {
     /// The address itself is worth checking only when it was typed in.
     private static func unreachableAdvice(ip: String, typed: Bool) -> String {
         typed
-            ? L("Couldn't reach their iPhone at %@. Check the address (Settings › Wi-Fi › ⓘ on their iPhone), that both iPhones are on the same Wi-Fi network, and that Local Network is on for SideInstaller in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.", ip)
-            : L("Couldn't reach their iPhone at %@. Check that both iPhones are on the same Wi-Fi network, and that Local Network is on for SideInstaller in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.", ip)
+            ? L("Couldn't reach their iPhone at %@. Check the address (Settings › Wi-Fi › ⓘ on their iPhone), that both iPhones are on the same Wi-Fi network, and that Local Network is on for SideTools in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.", ip)
+            : L("Couldn't reach their iPhone at %@. Check that both iPhones are on the same Wi-Fi network, and that Local Network is on for SideTools in this iPhone's Settings. Guest and public networks often keep devices from reaching each other.", ip)
     }
 
     // MARK: - Step 2: Apple ID sign-in
@@ -1303,7 +1303,7 @@ final class SideBySideManager: ObservableObject {
         var summary: UnsafeMutablePointer<CChar>?
         var error: UnsafeMutablePointer<CChar>?
         // 0 = don't save the session: it may be someone else's Apple ID.
-        let rc = si_apple_signin(id, pw, anisette, "SideInstaller", dir, 0, team ?? "",
+        let rc = si_apple_signin(id, pw, anisette, "SideTools", dir, 0, team ?? "",
                                  appleSignInTwoFactorCallback, appleSignInTeamCallback, ticket.context,
                                  &session, &summary, &error)
         if rc == 0 {
@@ -1363,7 +1363,7 @@ final class SideBySideManager: ObservableObject {
     /// SideInstaller's latest release, into a staging folder of its own.
     @MainActor
     private func downloadSideInstaller() async throws -> URL {
-        engine.log("Fetching the latest SideInstaller release from \(Self.releaseIPA.absoluteString) …")
+        engine.log("Fetching the latest SideTools release from \(Self.releaseIPA.absoluteString) …")
         do {
             let file = try await SideStoreDownloader.fetchDirect(
                 Self.releaseIPA, named: Self.ipaFileName) { fraction in
@@ -1377,7 +1377,7 @@ final class SideBySideManager: ObservableObject {
             }
             return file
         } catch let error as SideStoreDownloader.DownloadError {
-            throw EngineError.message(L("Couldn't download the latest SideInstaller release: %@", error.description))
+            throw EngineError.message(L("Couldn't download the latest SideTools release: %@", error.description))
         }
     }
 
@@ -1437,7 +1437,7 @@ final class SideBySideManager: ObservableObject {
         guard let session = signSession else { throw EngineError.message(L("Not signed in.")) }
         guard let ipa = downloadedIPA else {
             throw EngineError.message(app == .custom ? L("Pick an .ipa to install.")
-                                      : app.source == nil ? L("No SideInstaller IPA downloaded.")
+                                      : app.source == nil ? L("No SideTools IPA downloaded.")
                                                           : L("No SideStore IPA downloaded."))
         }
         // Their UDID is registered with the team before the profile is asked
@@ -1666,7 +1666,7 @@ final class SideBySideManager: ObservableObject {
     @MainActor
     private func handOffToSideInstaller(ip: String, record: String, bundleID: String) async throws {
         if let version = pairingLeftOutOn {
-            engine.log("Not handing SideInstaller the pairing: their iPhone runs iOS \(version), where lockdownd hangs up on a lockdown record that comes through LocalDevVPN.")
+            engine.log("Not handing SideTools the pairing: their iPhone runs iOS \(version), where lockdownd hangs up on a lockdown record that comes through LocalDevVPN.")
             return
         }
         let udid = targetUDID
@@ -1675,11 +1675,11 @@ final class SideBySideManager: ObservableObject {
             let pairing = try Self.pairingFileToHandOver(at: record, udid: udid)
             let path = Self.sideInstallerPairingPath
             let written = try self.connection.writeFile(intoBundleID: bundleID, containerPath: path, data: pairing)
-            self.engine.log("Pairing file written into SideInstaller on their iPhone (/\(path), \(written) bytes, read back VERIFIED).")
+            self.engine.log("Pairing file written into SideTools on their iPhone (/\(path), \(written) bytes, read back VERIFIED).")
             do {
                 try self.connection.removeFile(inBundleID: bundleID, containerPath: Self.sideInstallerMergedPath)
             } catch {
-                self.engine.log("⚠️ Couldn't delete the merged pairing file an earlier SideInstaller left (\(self.short(error))). It may hand other apps the older pairing until it pairs again.")
+                self.engine.log("⚠️ Couldn't delete the merged pairing file an earlier SideTools left (\(self.short(error))). It may hand other apps the older pairing until it pairs again.")
             }
             let prefsPath = "Library/Preferences/\(bundleID).plist"
             do {
@@ -1688,7 +1688,7 @@ final class SideBySideManager: ObservableObject {
                 }
                 self.engine.log("Marked it as the imported pairing file “\(Self.handedOverPairingName)” (/\(prefsPath)), as SideInstaller's own import does.")
             } catch {
-                self.engine.log("⚠️ Couldn't mark the pairing file as imported (\(self.short(error))). SideInstaller still connects with it; on iOS 27 it may pair itself instead.")
+                self.engine.log("⚠️ Couldn't mark the pairing file as imported (\(self.short(error))). SideTools still connects with it; on iOS 27 it may pair itself instead.")
             }
         }
     }
@@ -2222,7 +2222,7 @@ struct SideBySideView: View {
                         .transition(.opacity)
                 } else if let picked = manager.customIPA {
                     Text(picked.build.map {
-                        L("SideInstaller recognizes this as %@ and sets it up just like its own download.", $0.displayName)
+                        L("SideTools recognizes this as %@ and sets it up just like its own download.", $0.displayName)
                     } ?? (picked.isCustomized
                           ? L("Signed with the Apple ID as you customized it, without a pairing file.")
                           : L("Signed with the Apple ID and installed as it is, without a pairing file.")))
@@ -2295,7 +2295,7 @@ struct SideBySideView: View {
             VStack(spacing: 12) {
                 OptionRow(symbol: "network",
                           title: L("Yes"),
-                          detail: L("SideInstaller asks their iPhone to pair directly. Needed below iOS 27."),
+                          detail: L("SideTools asks their iPhone to pair directly. Needed below iOS 27."),
                           selected: manager.knowsAddress,
                           wrapsDetail: true) {
                     manager.knowsAddress = true
@@ -2882,7 +2882,7 @@ struct SideBySideView: View {
             if let version = manager.pairingLeftOutOn {
                 PanelCard {
                     Label {
-                        Text(L("Their iPhone runs iOS %@. From iOS 26.4 on, SideInstaller can't use the pairing their iPhone gives over Wi-Fi, so it needs a pairing file made on a computer.",
+                        Text(L("Their iPhone runs iOS %@. From iOS 26.4 on, SideTools can't use the pairing their iPhone gives over Wi-Fi, so it needs a pairing file made on a computer.",
                                version))
                             .font(.footnote)
                             .fixedSize(horizontal: false, vertical: true)
@@ -2923,15 +2923,15 @@ struct SideBySideView: View {
         case nil, .custom?:
             steps.append(L("Open %@.", manager.installedAppName ?? manager.runName))
         case .sideInstaller?:
-            steps.append(L("Get WireGuard from the App Store: SideInstaller works through Loopback, and shows how to turn it on."))
+            steps.append(L("Get WireGuard from the App Store: SideTools works through Loopback, and shows how to turn it on."))
             steps.append(manager.pairingLeftOutOn == nil
-                         ? L("Open SideInstaller. Its pairing file is already in place.")
+                         ? L("Open SideTools. Its pairing file is already in place.")
                          : L("Open SideInstaller and import a pairing file made on a computer."))
         case .sideStore?:
-            steps.append(L("Get WireGuard from the App Store and add Loopback from sideinstaller.net/loopback. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it."))
+            steps.append(L("Get WireGuard from the App Store and add Loopback from github.com/Catoovey123/SideTools/loopback. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it."))
             steps.append(L("Open SideStore and sign in with the same Apple ID. Its pairing file is already in place."))
         case .liveContainer?:
-            steps.append(L("Get WireGuard from the App Store and add Loopback from sideinstaller.net/loopback. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it."))
+            steps.append(L("Get WireGuard from the App Store and add Loopback from github.com/Catoovey123/SideTools/loopback. In SideStore's settings, turn on EMProxy (WireGuard) Server: SideStore works through it."))
             steps.append(L("Open LiveContainer, go to its Settings tab, and tap “Import Certificate From SideStore”."))
         case .altStore?:
             steps.append(L("Open AltStore and sign in with the same Apple ID."))
